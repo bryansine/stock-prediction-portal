@@ -17,5 +17,11 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Turn off unused variables warning so it doesn't flag variables/imports you haven't used yet
+      'no-unused-vars': 'off',
+      // If react-refresh or react-hooks warnings bother you, you can downgrade them to 'warn' or turn them 'off'
+      'react-refresh/only-export-components': 'off',
+    },
   },
 ])
