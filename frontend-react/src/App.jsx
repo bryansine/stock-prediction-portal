@@ -6,6 +6,10 @@ import Footer from './components/Footer'
 import Register from './components/Register'
 import Login from './components/Login'
 import AuthProvider from './AuthProvider'
+import Dashboard from './components/Dashboard/Dashboard'
+import privateRoute from './components/privateRoute'
+
+
 
 function App() {
   return (
@@ -17,6 +21,7 @@ function App() {
           <Route path='/' element={<Main />} />
           <Route path='/register' element={<Register />} />
           <Route path='/login' element={< Login/>} />
+          <Route path='/dashboard' element={<privateRoute><Dashboard/></privateRoute>} />
         </Routes>
         <Footer />
       </BrowserRouter>

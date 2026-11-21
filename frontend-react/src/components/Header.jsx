@@ -21,10 +21,14 @@ const Header = () => {
                 <Link className="navbar-brand text-light" to="/">Stock Prediction Portal</Link>
                 <div>
                     {isLoggedIn ? (
+                        <>
+                        <Button text='dashboard' class='btn-outline-info' url="/login" />
+                        &nbsp;
                         <button className="btn btn-danger" onClick={handleLogout}>Logout</button>
+                        </>
                     ) : (
                         <>
-                            <Button text='Login' class='btn-outline-info' url="/login" />
+                            <Button text='Login' class='btn-info' url="/dashboard" />
                             &nbsp;
                             <Button text='Register' class="btn-info" url="/register" />
                         </>

@@ -11,7 +11,7 @@ const Main = () => {
                 <h1 className="text-light">Stock prediction portal</h1>
                 <p className="text-light lead">This is a stock prediction portal where you can predict the stock prices of various companies </p>
                 {/* <a className="btn btn-info" href="" >Login</a> */}
-                <Button  text="Login" class ="btn-outline-info"/>
+                <Button  text="Explore Now" class ="btn-outline-info" url="/dashboard" />
             </div>
         </div>
     </>
