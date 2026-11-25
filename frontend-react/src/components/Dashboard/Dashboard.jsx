@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import axiosInstance from '../../axiosInstance'
+import StockScreener from './StockScreener' // NEW import
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -30,22 +31,33 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-const fetchStockData = async (e) => {
-    e.preventDefault()
+  const fetchStockData = async (targetTicker) => {
+    const symbolToFetch = targetTicker || ticker
     setLoading(true)
     setError('')
 
     try {
       const response = await axiosInstance.post('/predict/', {
-        ticker: ticker.trim().toUpperCase()
+        ticker: symbolToFetch.trim().toUpperCase()
       })
       setStockData(response.data)
+      setTicker(symbolToFetch.toUpperCase())
     } catch (err) {
       console.error(err)
       setError(err.response?.data?.error || 'Failed to fetch stock data. Please check the ticker symbol.')
     } finally {
       setLoading(false)
     }
+  }
+
+  // Fetch default stock on initial load
+  useEffect(() => {
+    fetchStockData('AAPL')
+  }, [])
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault()
+    fetchStockData(ticker)
   }
 
   const chartData = stockData ? {
@@ -123,7 +135,7 @@ const fetchStockData = async (e) => {
       
       {/* Search Form */}
       <div className="card bg-dark border-secondary p-4 mb-4 shadow">
-        <form onSubmit={fetchStockData} className="row g-3 align-items-center">
+        <form onSubmit={handleSearchSubmit} className="row g-3 align-items-center">
           <div className="col-auto">
             <label htmlFor="tickerInput" className="col-form-label fw-semibold text-light">
               Enter Ticker Symbol:
@@ -175,7 +187,7 @@ const fetchStockData = async (e) => {
 
       {/* Chart Display Section */}
       {stockData && (
-        <div className="card bg-dark border-secondary p-4 shadow">
+        <div className="card bg-dark border-secondary p-4 shadow mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h4 className="text-primary m-0">{stockData.ticker} Analysis & Forecast</h4>
             <span className="badge bg-success">ML Model Active</span>
@@ -185,6 +197,9 @@ const fetchStockData = async (e) => {
           </div>
         </div>
       )}
+
+      {/* NEW: WallStreetZen-inspired Stock Screener Table */}
+      <StockScreener onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)} />
     </div>
   )
 }

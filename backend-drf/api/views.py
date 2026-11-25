@@ -90,3 +90,55 @@ class StockPredictionAPIView(APIView):
                 {"error": str(e)}, 
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+        
+class StockScreenerAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # List of popular stocks to feature in our screener table
+        watchlist = ['AAPL', 'MSFT', 'TSLA', 'GOOGL', 'NVDA', 'AMZN', 'META']
+        screener_data = []
+
+        for ticker in watchlist:
+            try:
+                stock = yf.Ticker(ticker)
+                df = stock.history(period="1y")
+                
+                if df.empty:
+                    continue
+                
+                # Basic info
+                info = stock.info
+                company_name = info.get('longName', ticker)
+                market_cap = info.get('marketCap', 0)
+                current_price = float(df['Close'].iloc[-1])
+                
+                # ML Linear Regression Forecast for next 30 days
+                df.reset_index(inplace=True)
+                df['DayIndex'] = np.arange(len(df))
+                X = df[['DayIndex']]
+                y = df['Close']
+                
+                model = LinearRegression()
+                model.fit(X, y)
+                
+                last_day_index = df['DayIndex'].iloc[-1]
+                future_indices = np.array([[last_day_index + 30]])
+                predicted_price = float(model.predict(future_indices)[0])
+                
+                # Calculate Upside / Downside percentage
+                upside_downside = ((predicted_price - current_price) / current_price) * 100
+                
+                screener_data.append({
+                    "ticker": ticker,
+                    "company": company_name,
+                    "market_cap": market_cap,
+                    "price": round(current_price, 2),
+                    "price_target": round(predicted_price, 2),
+                    "upside_downside": round(upside_downside, 2)
+                })
+            except Exception as e:
+                print(f"Error processing {ticker}: {e}")
+                continue
+
+        return Response(screener_data, status=status.HTTP_200_OK)
