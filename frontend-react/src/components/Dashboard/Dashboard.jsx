@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect } from 'react'
 import axiosInstance from '../../axiosInstance'
 import StockScreener from './StockScreener'
@@ -27,9 +26,9 @@ ChartJS.register(
 )
 
 const Dashboard = () => {
-  const [ticker, setTicker] = useState('AAPL')
+  const [ticker, setTicker] = useState('SCOM.NR')
   const [stockData, setStockData] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const fetchStockData = async (targetTicker) => {
@@ -42,7 +41,7 @@ const Dashboard = () => {
         ticker: symbolToFetch.trim().toUpperCase()
       })
       setStockData(response.data)
-      setTicker(symbolToFetch.toUpperCase())
+      setTicker(response.data.ticker)
     } catch (err) {
       console.error(err)
       setError(err.response?.data?.error || 'Failed to fetch stock data. Please check the ticker symbol.')
@@ -51,9 +50,28 @@ const Dashboard = () => {
     }
   }
 
-  // FIXED: Wrapped in proper useEffect with an empty dependency array so it only fetches once on mount
   useEffect(() => {
-    fetchStockData('AAPL')
+    let ignore = false
+
+    axiosInstance.post('/predict/', { ticker: 'SCOM.NR' })
+      .then((response) => {
+        if (!ignore) {
+          setStockData(response.data)
+          setTicker(response.data.ticker)
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!ignore) {
+          console.error(err)
+          setError(err.response?.data?.error || 'Failed to fetch stock data.')
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   const handleSearchSubmit = (e) => {
@@ -61,11 +79,16 @@ const Dashboard = () => {
     fetchStockData(ticker)
   }
 
+  const formatCurrency = (amount, currency) => {
+    if (amount === undefined || amount === null) return ''
+    return currency === 'KES' ? `KES ${amount}` : `$${amount}`
+  }
+
   const chartData = stockData ? {
     labels: stockData.dates,
     datasets: [
       {
-        label: `${stockData.ticker} Close Price`,
+        label: `${stockData.ticker} Close Price (${stockData.currency})`,
         data: stockData.close_prices,
         borderColor: 'rgb(13, 110, 253)',
         backgroundColor: 'rgba(13, 110, 253, 0.1)',
@@ -132,7 +155,10 @@ const Dashboard = () => {
 
   return (
     <div className="container py-5 text-light">
-      <h2 className="mb-4 fw-bold">Stock Prediction Dashboard</h2>
+      <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <h2 className="fw-bold m-0">Stock Prediction Dashboard</h2>
+        <span className="badge bg-secondary">NSE Kenya & Global Markets</span>
+      </div>
       
       {/* Search Form */}
       <div className="card bg-dark border-secondary p-4 mb-4 shadow">
@@ -149,7 +175,7 @@ const Dashboard = () => {
               className="form-control bg-secondary text-light border-0"
               value={ticker}
               onChange={(e) => setTicker(e.target.value)}
-              placeholder="e.g. TSLA, GOOGL"
+              placeholder="e.g. SCOM.NR, EQTY.NR, AAPL"
               required
             />
           </div>
@@ -162,19 +188,23 @@ const Dashboard = () => {
         {error && <div className="alert alert-danger mt-3 mb-0 py-2">{error}</div>}
       </div>
 
-      {/* Enhanced WallStreetZen-style Summary Cards */}
+      {/* Summary Metric Cards */}
       {stockData && (
         <div className="row mb-4">
           <div className="col-md-3 mb-3">
             <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
               <h6 className="text-muted text-uppercase small">Current Price</h6>
-              <h3 className="fw-bold text-primary mb-0">${stockData.current_price}</h3>
+              <h3 className="fw-bold text-primary mb-0">
+                {formatCurrency(stockData.current_price, stockData.currency)}
+              </h3>
             </div>
           </div>
           <div className="col-md-3 mb-3">
             <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
               <h6 className="text-muted text-uppercase small">30D Price Target</h6>
-              <h3 className="fw-bold text-info mb-0">${stockData.price_target_30d}</h3>
+              <h3 className="fw-bold text-info mb-0">
+                {formatCurrency(stockData.price_target_30d, stockData.currency)}
+              </h3>
             </div>
           </div>
           <div className="col-md-3 mb-3">
@@ -209,7 +239,7 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Stock Screener Watchlist Table */}
+      {/* Global vs Local Gauge & Screener Table */}
       <StockScreener onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)} />
     </div>
   )
