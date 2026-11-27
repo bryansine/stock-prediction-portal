@@ -1,0 +1,192 @@
+import { useState, useEffect } from 'react'
+import axiosInstance from '../../axiosInstance'
+
+const KenyanMMFs = () => {
+  const [data, setData] = useState(null)
+  const [currencyTab, setCurrencyTab] = useState('KES')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [lowMinOnly, setLowMinOnly] = useState(false)
+  const [investmentAmount, setInvestmentAmount] = useState(50000)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let ignore = false
+
+    axiosInstance.get('/mmfs/')
+      .then((res) => {
+        if (!ignore) {
+          setData(res.data)
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!ignore) {
+          console.error('Failed to fetch Kenyan MMFs:', err)
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  const rawFunds = data
+    ? currencyTab === 'KES'
+      ? data.kes_funds
+      : data.usd_funds
+    : []
+
+  const filteredFunds = rawFunds.filter((item) => {
+    const matchesSearch =
+      item.fund.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.manager.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesMin =
+      !lowMinOnly ||
+      (currencyTab === 'KES' ? item.min_investment <= 1000 : item.min_investment <= 100)
+    return matchesSearch && matchesMin
+  })
+
+  return (
+    <div className="mt-5">
+      <div className="card bg-dark border-secondary p-4 shadow">
+        {/* Header & Currency Switcher */}
+        <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <div className="d-flex align-items-center gap-2">
+              <h4 className="fw-bold text-light m-0">🇰🇪 Kenyan Money Market Funds (CMA Licensed)</h4>
+              <span className="badge bg-success">
+                {data ? `${data.total_kes_funds} KES • ${data.total_usd_funds} USD Funds` : 'Loading...'}
+              </span>
+            </div>
+            <small className="text-muted">
+              Compare low-risk daily yield funds against NSE & US equity volatility (Net returns reflect 15% Withholding Tax)
+            </small>
+          </div>
+
+          <div className="btn-group" role="group">
+            <button
+              type="button"
+              className={`btn btn-sm ${currencyTab === 'KES' ? 'btn-success' : 'btn-outline-secondary text-light'}`}
+              onClick={() => {
+                setCurrencyTab('KES')
+                setInvestmentAmount(50000)
+              }}
+            >
+              Shilling MMFs (34)
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${currencyTab === 'USD' ? 'btn-primary' : 'btn-outline-secondary text-light'}`}
+              onClick={() => {
+                setCurrencyTab('USD')
+                setInvestmentAmount(1000)
+              }}
+            >
+              Dollar MMFs (9)
+            </button>
+          </div>
+        </div>
+
+        {/* Interactive Yield Simulator & Filters */}
+        <div className="row g-3 align-items-end bg-black bg-opacity-25 p-3 rounded mb-4 border border-secondary">
+          <div className="col-md-4">
+            <label className="form-label small text-muted mb-1">
+              Simulate Investment ({currencyTab})
+            </label>
+            <input
+              type="number"
+              min="100"
+              className="form-control form-control-sm bg-secondary text-light border-0"
+              value={investmentAmount}
+              onChange={(e) => setInvestmentAmount(Number(e.target.value) || 0)}
+            />
+          </div>
+
+          <div className="col-md-5">
+            <label className="form-label small text-muted mb-1">Search Fund or Asset Manager</label>
+            <input
+              type="text"
+              className="form-control form-control-sm bg-secondary text-light border-0"
+              placeholder="e.g. Kuza, Etica, Sanlam, CIC, Ziidi, Mali..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="col-md-3">
+            <div className="form-check form-switch pb-1">
+              <input
+                className="form-check-input"
+                type="checkbox"
+                id="lowMinFilter"
+                checked={lowMinOnly}
+                onChange={(e) => setLowMinOnly(e.target.checked)}
+              />
+              <label className="form-check-label small text-light" htmlFor="lowMinFilter">
+                Beginner Friendly ({currencyTab === 'KES' ? '≤ KES 1,000' : '≤ $100'})
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* MMF Table */}
+        {loading ? (
+          <div className="text-center py-4 text-muted">Loading all Kenyan Money Market Funds...</div>
+        ) : (
+          <div className="table-responsive" style={{ maxHeight: '480px', overflowY: 'auto' }}>
+            <table className="table table-dark table-hover align-middle mb-0">
+              <thead className="sticky-top bg-dark">
+                <tr className="text-muted small text-uppercase">
+                  <th>#</th>
+                  <th>Fund Name</th>
+                  <th>Fund Manager</th>
+                  <th>Gross Yield</th>
+                  <th>Net Yield (After 15% Tax)</th>
+                  <th>Est. 1-Yr Net Earnings</th>
+                  <th>Min. Deposit</th>
+                  <th>Liquidity</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredFunds.map((item) => {
+                  const estEarnings = ((investmentAmount * item.net_yield) / 100).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                  return (
+                    <tr key={item.fund}>
+                      <td className="text-muted fw-bold">{item.rank}</td>
+                      <td className="fw-bold text-info">{item.fund}</td>
+                      <td>{item.manager}</td>
+                      <td className="fw-semibold">{item.gross_yield.toFixed(2)}%</td>
+                      <td>
+                        <span className="badge bg-success">{item.net_yield.toFixed(2)}%</span>
+                      </td>
+                      <td className="fw-bold text-success">
+                        +{currencyTab} {estEarnings}
+                      </td>
+                      <td className="text-muted">
+                        {currencyTab} {item.min_investment.toLocaleString()}
+                      </td>
+                      <td className="small text-muted">{item.withdrawal}</td>
+                    </tr>
+                  )
+                })}
+                {filteredFunds.length === 0 && (
+                  <tr>
+                    <td colSpan="8" className="text-center text-muted py-4">
+                      No Money Market Funds match your current search filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default KenyanMMFs

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import axiosInstance from '../../axiosInstance'
 import StockScreener from './StockScreener'
+import KenyanMMFs from './KenyanMMFs'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -157,7 +158,7 @@ const Dashboard = () => {
     <div className="container py-5 text-light">
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <h2 className="fw-bold m-0">Stock Prediction Dashboard</h2>
-        <span className="badge bg-secondary">NSE Kenya & Global Markets</span>
+        <span className="badge bg-secondary">NSE Kenya, Global Stocks & Kenyan MMFs</span>
       </div>
       
       {/* Search Form */}
@@ -241,6 +242,9 @@ const Dashboard = () => {
 
       {/* Global vs Local Gauge & Screener Table */}
       <StockScreener onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)} />
+
+      {/* All Kenyan Money Market Funds (KES & USD) */}
+      <KenyanMMFs />
     </div>
   )
 }

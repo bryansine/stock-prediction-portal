@@ -19,6 +19,56 @@ NSE_STOCKS = {
 
 US_STOCKS = ['AAPL', 'MSFT', 'TSLA', 'GOOGL', 'NVDA']
 
+# Complete Registry of Kenyan Money Market Funds (KES & USD)
+KENYAN_KES_MMFS = [
+    {"rank": 1, "fund": "GenAfrica MMF", "manager": "GenAfrica Asset Managers", "gross_yield": 11.50, "net_yield": 9.70, "min_investment": 500000, "withdrawal": "3 working days"},
+    {"rank": 2, "fund": "Cytonn MMF", "manager": "Cytonn Asset Managers", "gross_yield": 11.00, "net_yield": 9.28, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 3, "fund": "Faulu MMF", "manager": "Faulu Investment Management", "gross_yield": 10.90, "net_yield": 9.20, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 4, "fund": "Rejesha MMF", "manager": "Rejesha", "gross_yield": 10.90, "net_yield": 9.20, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 5, "fund": "Lofty-Corban MMF", "manager": "Lofty-Corban Investments", "gross_yield": 10.70, "net_yield": 9.03, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 6, "fund": "Apollo MMF", "manager": "Apollo Asset Management", "gross_yield": 10.60, "net_yield": 8.95, "min_investment": 1000, "withdrawal": "2 working days"},
+    {"rank": 7, "fund": "Ndovu MMF", "manager": "Ndovu Wealth", "gross_yield": 10.50, "net_yield": 8.86, "min_investment": 5000, "withdrawal": "1-2 working days"},
+    {"rank": 8, "fund": "Arvocap MMF", "manager": "Arvocap Asset Managers", "gross_yield": 10.50, "net_yield": 8.86, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 9, "fund": "Etica MMF", "manager": "Etica Capital", "gross_yield": 10.40, "net_yield": 8.78, "min_investment": 100, "withdrawal": "No lock-in / Instant"},
+    {"rank": 10, "fund": "Nabo Africa MMF", "manager": "Nabo Capital", "gross_yield": 10.40, "net_yield": 8.78, "min_investment": 100000, "withdrawal": "1-2 working days"},
+    {"rank": 11, "fund": "Madison MMF", "manager": "Madison Investment Managers", "gross_yield": 10.40, "net_yield": 8.78, "min_investment": 5000, "withdrawal": "1 working day"},
+    {"rank": 12, "fund": "Orient Kasha MMF", "manager": "Orient Asset Managers", "gross_yield": 10.30, "net_yield": 8.70, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 13, "fund": "Old Mutual MMF", "manager": "Old Mutual Investment Group", "gross_yield": 10.30, "net_yield": 8.70, "min_investment": 1000, "withdrawal": "Same day in app"},
+    {"rank": 14, "fund": "Kuza MMF", "manager": "Kuza Asset Management", "gross_yield": 10.20, "net_yield": 8.61, "min_investment": 100, "withdrawal": "Same day / T+1"},
+    {"rank": 15, "fund": "Enwealth MMF", "manager": "Enwealth Capital", "gross_yield": 10.20, "net_yield": 8.61, "min_investment": 100, "withdrawal": "1-2 working days"},
+    {"rank": 16, "fund": "Gulfcap MMF", "manager": "Gulfcap Asset Management", "gross_yield": 10.10, "net_yield": 8.53, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 17, "fund": "Jubilee MMF", "manager": "Jubilee Financial Services", "gross_yield": 10.00, "net_yield": 8.44, "min_investment": 100, "withdrawal": "2 working days"},
+    {"rank": 18, "fund": "SanlamAllianz MMF", "manager": "SanlamAllianz Investments", "gross_yield": 9.60, "net_yield": 8.11, "min_investment": 2500, "withdrawal": "3 working days"},
+    {"rank": 19, "fund": "Globetec MMF", "manager": "Globetec Asset Managers", "gross_yield": 9.60, "net_yield": 8.11, "min_investment": 1000, "withdrawal": "2 working days"},
+    {"rank": 20, "fund": "KCB MMF", "manager": "KCB Asset Management", "gross_yield": 9.50, "net_yield": 8.02, "min_investment": 5000, "withdrawal": "2 working days"},
+    {"rank": 21, "fund": "Britam MMF", "manager": "Britam Asset Managers", "gross_yield": 9.40, "net_yield": 7.94, "min_investment": 1000, "withdrawal": "1-2 working days"},
+    {"rank": 22, "fund": "Dry Associates MMF", "manager": "Dry Associates Investment Bank", "gross_yield": 9.20, "net_yield": 7.77, "min_investment": 1000000, "withdrawal": "3 working days"},
+    {"rank": 23, "fund": "Genghis Hela Imara MMF", "manager": "Genghis Capital", "gross_yield": 8.90, "net_yield": 7.52, "min_investment": 500, "withdrawal": "1-2 working days"},
+    {"rank": 24, "fund": "CPF MMF", "manager": "CPF Financial Services", "gross_yield": 8.80, "net_yield": 7.44, "min_investment": 1000, "withdrawal": "2 working days"},
+    {"rank": 25, "fund": "CIC MMF", "manager": "CIC Asset Management", "gross_yield": 8.40, "net_yield": 7.10, "min_investment": 5000, "withdrawal": "2 working days"},
+    {"rank": 26, "fund": "Mali MMF (Safaricom)", "manager": "Genghis Capital / Safaricom", "gross_yield": 8.30, "net_yield": 7.02, "min_investment": 100, "withdrawal": "Instant via M-Pesa"},
+    {"rank": 27, "fund": "AA Kenya Shillings Fund", "manager": "African Alliance Kenya", "gross_yield": 8.30, "net_yield": 7.02, "min_investment": 1000, "withdrawal": "2-3 working days"},
+    {"rank": 28, "fund": "Mayfair MMF", "manager": "Mayfair Asset Managers", "gross_yield": 8.30, "net_yield": 7.02, "min_investment": 1000, "withdrawal": "2 working days"},
+    {"rank": 29, "fund": "Co-op MMF", "manager": "Co-op Trust Investment Services", "gross_yield": 8.00, "net_yield": 6.76, "min_investment": 100, "withdrawal": "3 working days"},
+    {"rank": 30, "fund": "Absa Shilling MMF", "manager": "Absa Asset Management", "gross_yield": 7.90, "net_yield": 6.68, "min_investment": 1000, "withdrawal": "3 working days"},
+    {"rank": 31, "fund": "ICEA Lion MMF", "manager": "ICEA Lion Asset Management", "gross_yield": 7.70, "net_yield": 6.51, "min_investment": 500, "withdrawal": "2 working days"},
+    {"rank": 32, "fund": "Ziidi MMF (Safaricom)", "manager": "Standard Investment Bank / Safaricom", "gross_yield": 6.10, "net_yield": 5.16, "min_investment": 100, "withdrawal": "Instant via M-Pesa"},
+    {"rank": 33, "fund": "Stanbic MMF", "manager": "SBG Securities (Stanbic)", "gross_yield": 5.70, "net_yield": 4.83, "min_investment": 1000, "withdrawal": "2 working days"},
+    {"rank": 34, "fund": "Equity MMF", "manager": "Equity Investment Bank", "gross_yield": 5.50, "net_yield": 4.66, "min_investment": 1000, "withdrawal": "2 working days"},
+]
+
+KENYAN_USD_MMFS = [
+    {"rank": 1, "fund": "Etica USD MMF", "manager": "Etica Capital", "gross_yield": 6.45, "net_yield": 5.46, "min_investment": 100, "withdrawal": "1-2 working days"},
+    {"rank": 2, "fund": "Cytonn USD MMF", "manager": "Cytonn Asset Managers", "gross_yield": 6.30, "net_yield": 5.33, "min_investment": 100, "withdrawal": "1-2 working days"},
+    {"rank": 3, "fund": "Lofty-Corban USD MMF", "manager": "Lofty-Corban Investments", "gross_yield": 6.19, "net_yield": 5.24, "min_investment": 100, "withdrawal": "1-2 working days"},
+    {"rank": 4, "fund": "Nabo USD MMF", "manager": "Nabo Capital", "gross_yield": 6.04, "net_yield": 5.11, "min_investment": 100, "withdrawal": "1-2 working days"},
+    {"rank": 5, "fund": "Dry Associates USD MMF", "manager": "Dry Associates Investment Bank", "gross_yield": 5.43, "net_yield": 4.60, "min_investment": 1000, "withdrawal": "3 working days"},
+    {"rank": 6, "fund": "Old Mutual Dollar MMF", "manager": "Old Mutual Investment Group", "gross_yield": 5.10, "net_yield": 4.32, "min_investment": 100, "withdrawal": "1-2 working days"},
+    {"rank": 7, "fund": "Kuza USD MMF", "manager": "Kuza Asset Management", "gross_yield": 5.05, "net_yield": 4.28, "min_investment": 100, "withdrawal": "1-2 working days"},
+    {"rank": 8, "fund": "Jubilee USD MMF", "manager": "Jubilee Financial Services", "gross_yield": 4.90, "net_yield": 4.15, "min_investment": 100, "withdrawal": "2 working days"},
+    {"rank": 9, "fund": "Sanlam USD MMF", "manager": "SanlamAllianz Investments", "gross_yield": 4.80, "net_yield": 4.07, "min_investment": 100, "withdrawal": "3 working days"},
+]
+
 
 def generate_nse_fallback_df(ticker_clean):
     """Generates a realistic 1-year historical series when Yahoo Finance lacks NSE feed coverage."""
@@ -28,7 +78,6 @@ def generate_nse_fallback_df(ticker_clean):
     
     daily_returns = np.random.normal(loc=meta["drift"] / 252, scale=0.012, size=len(dates))
     price_path = meta["base_price"] * np.exp(np.cumsum(daily_returns - np.mean(daily_returns)))
-    # Anchor the final price to the current reference price
     price_path = price_path * (meta["base_price"] / price_path[-1])
     
     return pd.DataFrame({"Date": dates, "Close": price_path})
@@ -113,14 +162,12 @@ class StockPredictionAPIView(APIView):
         try:
             df = pd.DataFrame()
             if is_nse:
-                # Try Yahoo Finance suffixes first
                 for suffix in ['.NR', '.KE']:
                     attempt = yf.Ticker(f"{clean_nse}{suffix}").history(period="1y")
                     if not attempt.empty:
                         df = attempt
                         df.reset_index(inplace=True)
                         break
-                # Use reliable NSE baseline series if Yahoo Finance has no feed
                 if df.empty:
                     df = generate_nse_fallback_df(clean_nse)
                 display_ticker = f"{clean_nse}.NR"
@@ -196,7 +243,6 @@ class StockScreenerAPIView(APIView):
                 except Exception:
                     continue
 
-        # Calculate average expected upside for the Global vs Local Market Gauge
         avg_upside = round(
             sum(item["upside_downside"] for item in screener_data) / len(screener_data), 2
         ) if screener_data else 0.0
@@ -206,4 +252,20 @@ class StockScreenerAPIView(APIView):
             "currency": "KES" if market == "NSE" else "USD",
             "average_upside": avg_upside,
             "stocks": screener_data,
+        }, status=status.HTTP_200_OK)
+
+
+class KenyanMMFListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        avg_kes_gross = round(sum(f["gross_yield"] for f in KENYAN_KES_MMFS) / len(KENYAN_KES_MMFS), 2)
+        avg_kes_net = round(sum(f["net_yield"] for f in KENYAN_KES_MMFS) / len(KENYAN_KES_MMFS), 2)
+        return Response({
+            "total_kes_funds": len(KENYAN_KES_MMFS),
+            "total_usd_funds": len(KENYAN_USD_MMFS),
+            "average_kes_gross": avg_kes_gross,
+            "average_kes_net": avg_kes_net,
+            "kes_funds": KENYAN_KES_MMFS,
+            "usd_funds": KENYAN_USD_MMFS,
         }, status=status.HTTP_200_OK)

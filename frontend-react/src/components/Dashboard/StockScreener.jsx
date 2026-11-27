@@ -128,7 +128,7 @@ const StockScreener = ({ onSelectTicker }) => {
         </div>
 
         {loading ? (
-          <div className="text-center py-4 text-muted">Loading market comparison data...</div>
+          <div className="text-center py-4 text-muted"></div>
         ) : (
           <div className="table-responsive">
             <table className="table table-dark table-hover align-middle mb-0">
