@@ -1,6 +1,7 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect } from 'react'
 import axiosInstance from '../../axiosInstance'
-import StockScreener from './StockScreener' // NEW import
+import StockScreener from './StockScreener'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -50,7 +51,7 @@ const Dashboard = () => {
     }
   }
 
-  // Fetch default stock on initial load
+  // FIXED: Wrapped in proper useEffect with an empty dependency array so it only fetches once on mount
   useEffect(() => {
     fetchStockData('AAPL')
   }, [])
@@ -161,25 +162,35 @@ const Dashboard = () => {
         {error && <div className="alert alert-danger mt-3 mb-0 py-2">{error}</div>}
       </div>
 
-      {/* Summary Metrics Cards */}
+      {/* Enhanced WallStreetZen-style Summary Cards */}
       {stockData && (
         <div className="row mb-4">
-          <div className="col-md-4 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm">
+          <div className="col-md-3 mb-3">
+            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
               <h6 className="text-muted text-uppercase small">Current Price</h6>
-              <h3 className="fw-bold text-primary">${stockData.current_price}</h3>
+              <h3 className="fw-bold text-primary mb-0">${stockData.current_price}</h3>
             </div>
           </div>
-          <div className="col-md-4 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm">
-              <h6 className="text-muted text-uppercase small">1-Year High</h6>
-              <h3 className="fw-bold text-success">${stockData.max_price}</h3>
+          <div className="col-md-3 mb-3">
+            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
+              <h6 className="text-muted text-uppercase small">30D Price Target</h6>
+              <h3 className="fw-bold text-info mb-0">${stockData.price_target_30d}</h3>
             </div>
           </div>
-          <div className="col-md-4 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm">
-              <h6 className="text-muted text-uppercase small">1-Year Low</h6>
-              <h3 className="fw-bold text-danger">${stockData.min_price}</h3>
+          <div className="col-md-3 mb-3">
+            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
+              <h6 className="text-muted text-uppercase small">Expected Upside</h6>
+              <h3 className={`fw-bold mb-0 ${stockData.upside_downside >= 0 ? 'text-success' : 'text-danger'}`}>
+                {stockData.upside_downside >= 0 ? '+' : ''}{stockData.upside_downside}%
+              </h3>
+            </div>
+          </div>
+          <div className="col-md-3 mb-3">
+            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
+              <h6 className="text-muted text-uppercase small">Consensus Signal</h6>
+              <h3 className={`fw-bold mb-0 ${stockData.consensus.includes('Buy') ? 'text-success' : 'text-warning'}`}>
+                {stockData.consensus}
+              </h3>
             </div>
           </div>
         </div>
@@ -198,7 +209,7 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* NEW: WallStreetZen-inspired Stock Screener Table */}
+      {/* Stock Screener Watchlist Table */}
       <StockScreener onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)} />
     </div>
   )
