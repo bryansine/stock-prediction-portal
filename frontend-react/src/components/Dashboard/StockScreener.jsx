@@ -6,37 +6,61 @@ const StockScreener = ({ onSelectTicker }) => {
   const [stocks, setStocks] = useState([])
   const [marketStats, setMarketStats] = useState({ US: 0, NSE: 0 })
   const [loading, setLoading] = useState(true)
+  const [switchingMarket, setSwitchingMarket] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedSector, setSelectedSector] = useState('ALL')
 
+  // Load initial benchmark stats for both markets on mount
   useEffect(() => {
     let ignore = false
 
-    const loadMarketComparison = async () => {
-      try {
-        const [nseRes, usRes] = await Promise.all([
-          axiosInstance.get('/screener/?market=NSE'),
-          axiosInstance.get('/screener/?market=US'),
-        ])
+    Promise.all([
+      axiosInstance.get('/screener/?market=NSE'),
+      axiosInstance.get('/screener/?market=US'),
+    ])
+      .then(([nseRes, usRes]) => {
         if (!ignore) {
           setMarketStats({
             NSE: nseRes.data.average_upside ?? 0,
             US: usRes.data.average_upside ?? 0,
           })
-          setStocks(market === 'NSE' ? nseRes.data.stocks : usRes.data.stocks)
+          setStocks(nseRes.data.stocks || [])
           setLoading(false)
         }
-      } catch (err) {
+      })
+      .catch((err) => {
         if (!ignore) {
           console.error('Error loading market screener:', err)
           setLoading(false)
         }
-      }
-    }
+      })
 
-    loadMarketComparison()
     return () => {
       ignore = true
     }
-  }, [market])
+  }, [])
+
+  // Handle clicking between Kenyan NSE and Global US buttons with clear loading state
+  const handleMarketSwitch = async (targetMarket) => {
+    if (targetMarket === market && stocks.length > 0) return
+    setMarket(targetMarket)
+    setSelectedSector('ALL')
+    setSearchQuery('')
+    setSwitchingMarket(true)
+
+    try {
+      const res = await axiosInstance.get(`/screener/?market=${targetMarket}`)
+      setStocks(res.data.stocks || [])
+      setMarketStats((prev) => ({
+        ...prev,
+        [targetMarket]: res.data.average_upside ?? prev[targetMarket],
+      }))
+    } catch (err) {
+      console.error(`Error fetching ${targetMarket} stocks:`, err)
+    } finally {
+      setSwitchingMarket(false)
+    }
+  }
 
   const formatMarketCap = (cap, currency) => {
     if (!cap) return 'N/A'
@@ -50,6 +74,18 @@ const StockScreener = ({ onSelectTicker }) => {
     return currency === 'KES' ? `KES ${val.toFixed(2)}` : `$${val.toFixed(2)}`
   }
 
+  const sectors = ['ALL', ...Array.from(new Set(stocks.map((s) => s.sector).filter(Boolean)))]
+
+  const filteredStocks = stocks.filter((item) => {
+    const matchesQuery =
+      item.ticker.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.company.toLowerCase().includes(searchQuery.toLowerCase())
+    const matchesSector = selectedSector === 'ALL' || item.sector === selectedSector
+    return matchesQuery && matchesSector
+  })
+
+  const isBusy = loading || switchingMarket
+
   return (
     <div className="mt-4">
       {/* Global vs Local Market Comparison Gauge */}
@@ -58,7 +94,7 @@ const StockScreener = ({ onSelectTicker }) => {
           <div>
             <h5 className="fw-bold text-light mb-1">Global vs. Local Market Momentum Gauge</h5>
             <small className="text-muted">
-              30-Day ML Projected Average Upside: Nairobi Securities Exchange (NSE) vs. US Tech
+              30-Day ML Projected Average Upside: Nairobi Securities Exchange (NSE) vs. US Equities
             </small>
           </div>
           <span className="badge bg-info text-dark">Investor Benchmark</span>
@@ -83,7 +119,7 @@ const StockScreener = ({ onSelectTicker }) => {
 
           <div className="col-md-6">
             <div className="d-flex justify-content-between mb-1">
-              <span className="fw-semibold text-light">🇺🇸 Global US Tech Markets (NASDAQ/NYSE)</span>
+              <span className="fw-semibold text-light">🇺🇸 Global US Markets (NYSE / NASDAQ)</span>
               <span className={`fw-bold ${marketStats.US >= 0 ? 'text-primary' : 'text-danger'}`}>
                 {marketStats.US >= 0 ? '+' : ''}{marketStats.US}% Avg Upside
               </span>
@@ -102,40 +138,97 @@ const StockScreener = ({ onSelectTicker }) => {
       {/* Watchlist Table with Market Switcher */}
       <div className="card bg-dark border-secondary p-4 shadow">
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-          <h4 className="fw-bold text-light m-0">Market Screener & Forecast Watchlist</h4>
+          <div className="d-flex align-items-center gap-2">
+            <h4 className="fw-bold text-light m-0">Market Screener & Forecast Watchlist</h4>
+            {!isBusy && (
+              <span className="badge bg-secondary">
+                {filteredStocks.length} of {stocks.length} Companies
+              </span>
+            )}
+          </div>
+
           <div className="btn-group" role="group">
             <button
               type="button"
+              disabled={isBusy}
               className={`btn btn-sm ${market === 'NSE' ? 'btn-success' : 'btn-outline-secondary text-light'}`}
-              onClick={() => {
-                setLoading(true)
-                setMarket('NSE')
-              }}
+              onClick={() => handleMarketSwitch('NSE')}
             >
+              {switchingMarket && market === 'NSE' && (
+                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+              )}
               🇰🇪 Kenyan NSE (KES)
             </button>
             <button
               type="button"
+              disabled={isBusy}
               className={`btn btn-sm ${market === 'US' ? 'btn-primary' : 'btn-outline-secondary text-light'}`}
-              onClick={() => {
-                setLoading(true)
-                setMarket('US')
-              }}
+              onClick={() => handleMarketSwitch('US')}
             >
+              {switchingMarket && market === 'US' && (
+                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+              )}
               🇺🇸 US Global (USD)
             </button>
           </div>
         </div>
 
-        {loading ? (
-          <div className="text-center py-4 text-muted"></div>
+        {/* Search & Sector Filter Bar */}
+        <div className="row g-2 mb-3">
+          <div className="col-md-7">
+            <input
+              type="text"
+              className="form-control form-control-sm bg-secondary text-light border-0"
+              placeholder={
+                market === 'NSE'
+                  ? 'Search all 55 NSE stocks by ticker or name (e.g. SCOM, KCB, Bamburi, KenGen)...'
+                  : 'Search US stocks by ticker or name (e.g. AAPL, NVDA, JPM, Walmart)...'
+              }
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              disabled={isBusy}
+            />
+          </div>
+          <div className="col-md-5">
+            <select
+              className="form-select form-select-sm bg-secondary text-light border-0"
+              value={selectedSector}
+              onChange={(e) => setSelectedSector(e.target.value)}
+              disabled={isBusy}
+            >
+              {sectors.map((sec) => (
+                <option key={sec} value={sec}>
+                  {sec === 'ALL' ? 'All Sectors' : sec}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Loading Indicator or Screener Table */}
+        {isBusy ? (
+          <div className="text-center py-5">
+            <div
+              className={`spinner-border ${market === 'NSE' ? 'text-success' : 'text-primary'} mb-3`}
+              role="status"
+              style={{ width: '2.5rem', height: '2.5rem' }}
+            >
+              <span className="visually-hidden">Loading...</span>
+            </div>
+            <div className="text-light fw-semibold">
+              {market === 'NSE'
+                ? 'Loading all 55 Nairobi Securities Exchange (NSE) companies & ML targets...'
+                : 'Fetching live US Global (NYSE/NASDAQ) equities & running ML forecasts...'}
+            </div>
+          </div>
         ) : (
-          <div className="table-responsive">
+          <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
             <table className="table table-dark table-hover align-middle mb-0">
-              <thead>
+              <thead className="sticky-top bg-dark">
                 <tr className="text-muted small text-uppercase">
                   <th>Ticker</th>
                   <th>Company</th>
+                  <th>Sector</th>
                   <th>Market Cap</th>
                   <th>Price</th>
                   <th>30D Price Target</th>
@@ -144,10 +237,15 @@ const StockScreener = ({ onSelectTicker }) => {
                 </tr>
               </thead>
               <tbody>
-                {stocks.map((item) => (
+                {filteredStocks.map((item) => (
                   <tr key={item.ticker}>
                     <td className="fw-bold text-primary">{item.ticker}</td>
                     <td>{item.company}</td>
+                    <td>
+                      <span className="badge bg-black border border-secondary text-muted">
+                        {item.sector}
+                      </span>
+                    </td>
                     <td className="text-muted">{formatMarketCap(item.market_cap, item.currency)}</td>
                     <td className="fw-semibold">{formatPrice(item.price, item.currency)}</td>
                     <td className="text-info fw-semibold">{formatPrice(item.price_target, item.currency)}</td>
@@ -159,13 +257,23 @@ const StockScreener = ({ onSelectTicker }) => {
                     <td>
                       <button
                         className="btn btn-sm btn-outline-primary"
-                        onClick={() => onSelectTicker(item.ticker)}
+                        onClick={() => {
+                          onSelectTicker(item.ticker)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
                       >
                         Analyze
                       </button>
                     </td>
                   </tr>
                 ))}
+                {filteredStocks.length === 0 && (
+                  <tr>
+                    <td colSpan="8" className="text-center text-muted py-4">
+                      No companies match your search or sector filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

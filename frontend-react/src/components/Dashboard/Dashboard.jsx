@@ -208,7 +208,25 @@ const Dashboard = () => {
               </h3>
             </div>
           </div>
-          <div className="col-md-3 mb-3">
+
+        <div className="col-md-3 mb-3">
+            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
+              <h6 className="text-muted text-uppercase small">Consensus Signal</h6>
+              <h3
+                className={`fw-bold mb-0 ${
+                  stockData.consensus.includes('Buy')
+                    ? 'text-success'
+                    : stockData.consensus.includes('Sell')
+                    ? 'text-danger'
+                    : 'text-warning'
+                }`}
+              >
+                {stockData.consensus}
+              </h3>
+            </div>
+          </div>
+
+          {/* <div className="col-md-3 mb-3">
             <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
               <h6 className="text-muted text-uppercase small">Expected Upside</h6>
               <h3 className={`fw-bold mb-0 ${stockData.upside_downside >= 0 ? 'text-success' : 'text-danger'}`}>
@@ -223,7 +241,7 @@ const Dashboard = () => {
                 {stockData.consensus}
               </h3>
             </div>
-          </div>
+          </div> */}
         </div>
       )}
 
