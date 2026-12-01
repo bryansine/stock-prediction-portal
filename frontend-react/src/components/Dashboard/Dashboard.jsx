@@ -300,7 +300,7 @@ const Dashboard = () => {
       />
 
       {/* All Kenyan Money Market Funds (KES & USD) */}
-      <KenyanMMFs />
+      <KenyanMMFs onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)} />
     </div>
   )
 }

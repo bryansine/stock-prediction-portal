@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
 import axiosInstance from '../../axiosInstance'
 
-const KenyanMMFs = () => {
+const KenyanMMFs = ({ onWatchlistUpdated }) => {
   const [data, setData] = useState(null)
   const [currencyTab, setCurrencyTab] = useState('KES')
   const [searchTerm, setSearchTerm] = useState('')
   const [lowMinOnly, setLowMinOnly] = useState(false)
   const [investmentAmount, setInvestmentAmount] = useState(50000)
   const [loading, setLoading] = useState(true)
+  const [savingFund, setSavingFund] = useState(null)
+  const [savedFunds, setSavedFunds] = useState({})
 
   useEffect(() => {
     let ignore = false
@@ -31,6 +33,31 @@ const KenyanMMFs = () => {
     }
   }, [])
 
+  const handleSaveFund = async (item) => {
+    setSavingFund(item.fund)
+    try {
+      await axiosInstance.post('/watchlist/', {
+        symbol: item.fund,
+        name: item.manager,
+        asset_type: 'MMF',
+      })
+      if (onWatchlistUpdated) {
+        onWatchlistUpdated()
+      }
+      setSavedFunds((prev) => ({ ...prev, [item.fund]: 'saved' }))
+      setTimeout(() => {
+        setSavedFunds((prev) => ({ ...prev, [item.fund]: null }))
+      }, 2000)
+    } catch (err) {
+      setSavedFunds((prev) => ({ ...prev, [item.fund]: 'exists' }))
+      setTimeout(() => {
+        setSavedFunds((prev) => ({ ...prev, [item.fund]: null }))
+      }, 2000)
+    } finally {
+      setSavingFund(null)
+    }
+  }
+
   const rawFunds = data
     ? currencyTab === 'KES'
       ? data.kes_funds
@@ -48,7 +75,7 @@ const KenyanMMFs = () => {
   })
 
   return (
-    <div className="mt-5">
+    <div id="kenyan-mmfs-section" className="mt-5">
       <div className="card bg-dark border-secondary p-4 shadow">
         {/* Header & Currency Switcher */}
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
@@ -146,6 +173,7 @@ const KenyanMMFs = () => {
                   <th>Est. 1-Yr Net Earnings</th>
                   <th>Min. Deposit</th>
                   <th>Liquidity</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -170,12 +198,34 @@ const KenyanMMFs = () => {
                         {currencyTab} {item.min_investment.toLocaleString()}
                       </td>
                       <td className="small text-muted">{item.withdrawal}</td>
+                      <td>
+                        <button
+                          className={`btn btn-sm ${
+                            savedFunds[item.fund] === 'saved'
+                              ? 'btn-success'
+                              : savedFunds[item.fund] === 'exists'
+                              ? 'btn-secondary'
+                              : 'btn-outline-warning'
+                          }`}
+                          title="Save Fund to Watchlist"
+                          disabled={savingFund === item.fund}
+                          onClick={() => handleSaveFund(item)}
+                        >
+                          {savingFund === item.fund
+                            ? '...'
+                            : savedFunds[item.fund] === 'saved'
+                            ? '✓'
+                            : savedFunds[item.fund] === 'exists'
+                            ? '•'
+                            : '⭐'}
+                        </button>
+                      </td>
                     </tr>
                   )
                 })}
                 {filteredFunds.length === 0 && (
                   <tr>
-                    <td colSpan="8" className="text-center text-muted py-4">
+                    <td colSpan="9" className="text-center text-muted py-4">
                       No Money Market Funds match your current search filter.
                     </td>
                   </tr>

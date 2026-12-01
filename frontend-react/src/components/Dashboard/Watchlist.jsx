@@ -24,10 +24,22 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
   const removeFromWatchlist = async (e, symbol) => {
     e.stopPropagation()
     try {
-      await axiosInstance.delete(`/watchlist/${symbol}/`)
+      await axiosInstance.delete(`/watchlist/${encodeURIComponent(symbol)}/`)
       setWatchlist((prev) => prev.filter((item) => item.symbol !== symbol))
     } catch (err) {
       console.error('Failed to remove from watchlist:', err)
+    }
+  }
+
+  const handleCardClick = (item) => {
+    if (item.asset_type === 'STOCK') {
+      onSelectTicker(item.symbol)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      const mmfSection = document.getElementById('kenyan-mmfs-section')
+      if (mmfSection) {
+        mmfSection.scrollIntoView({ behavior: 'smooth' })
+      }
     }
   }
 
@@ -40,14 +52,14 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
             {watchlist.length}
           </span>
         </div>
-        <small className="text-muted">Click any card to load forecast</small>
+        <small className="text-muted">Click a stock to load forecast or an MMF to jump to yields</small>
       </div>
 
       {loading ? (
         <div className="text-muted small py-2">Loading saved tickers...</div>
       ) : watchlist.length === 0 ? (
         <div className="text-muted small py-2 px-3 rounded bg-black bg-opacity-25 border border-secondary">
-          No saved assets yet. Search any ticker below or click <b>⭐</b> in the screener to pin it here.
+          No saved assets yet. Search any ticker below or click <b>⭐</b> in the screener or MMF table to pin it here.
         </div>
       ) : (
         <div className="d-flex flex-wrap gap-2 pt-1">
@@ -56,14 +68,9 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
             return (
               <div
                 key={item.id}
-                onClick={() => {
-                  if (item.asset_type === 'STOCK') {
-                    onSelectTicker(item.symbol)
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
-                  }
-                }}
+                onClick={() => handleCardClick(item)}
                 style={{
-                  cursor: item.asset_type === 'STOCK' ? 'pointer' : 'default',
+                  cursor: 'pointer',
                   minWidth: '190px',
                   transition: 'all 0.2s ease-in-out',
                 }}
