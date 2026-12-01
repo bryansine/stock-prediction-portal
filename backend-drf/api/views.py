@@ -8,6 +8,11 @@ import numpy as np
 from sklearn.linear_model import LinearRegression
 from datetime import timedelta
 
+
+from rest_framework import generics, permissions
+from .models import Watchlist
+from .serializers import WatchlistSerializer
+
 # Full Registry of Nairobi Securities Exchange (NSE) Listed Companies (in KES)
 NSE_STOCKS = {
     # Telecommunications & Technology
@@ -282,6 +287,7 @@ def analyze_dataframe(df, ticker, currency="USD"):
 
     return {
         "ticker": ticker,
+        "company_name": resolve_company_name(ticker),
         "currency": currency,
         "current_price": round(current_price, 2),
         "max_price": max_price,
@@ -414,3 +420,42 @@ class KenyanMMFListAPIView(APIView):
             "kes_funds": KENYAN_KES_MMFS,
             "usd_funds": KENYAN_USD_MMFS,
         }, status=status.HTTP_200_OK)
+
+
+
+class WatchlistListCreateAPIView(generics.ListCreateAPIView):
+    serializer_class = WatchlistSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Watchlist.objects.filter(user=self.request.user).order_by('-created_at')
+
+    def perform_create(self, serializer):
+        symbol = self.request.data.get('symbol', '').strip().upper()
+        provided_name = self.request.data.get('name', '').strip()
+        asset_type = self.request.data.get('asset_type', 'STOCK')
+        if asset_type == 'STOCK' and (not provided_name or provided_name.upper() == symbol):
+            provided_name = resolve_company_name(symbol)
+        serializer.save(user=self.request.user, symbol=symbol, name=provided_name)
+
+
+class WatchlistDeleteAPIView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, symbol):
+        Watchlist.objects.filter(user=request.user, symbol=symbol.upper()).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def resolve_company_name(raw_ticker):
+    """Resolves official company name from NSE registry, US registry, or yfinance."""
+    clean_nse = raw_ticker.replace('.NR', '').replace('.KE', '').upper()
+    if clean_nse in NSE_STOCKS:
+        return NSE_STOCKS[clean_nse]["name"]
+    if raw_ticker.upper() in US_STOCK_META:
+        return US_STOCK_META[raw_ticker.upper()]["name"]
+    try:
+        info = yf.Ticker(raw_ticker).info
+        return info.get("shortName") or info.get("longName") or raw_ticker.upper()
+    except Exception:
+        return raw_ticker.upper()

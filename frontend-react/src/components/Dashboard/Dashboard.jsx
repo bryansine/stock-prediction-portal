@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import axiosInstance from '../../axiosInstance'
 import StockScreener from './StockScreener'
 import KenyanMMFs from './KenyanMMFs'
+import Watchlist from './Watchlist'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -31,6 +32,8 @@ const Dashboard = () => {
   const [stockData, setStockData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [watchlistRefresh, setWatchlistRefresh] = useState(0)
+  const [saveStatus, setSaveStatus] = useState('')
 
   const fetchStockData = async (targetTicker) => {
     const symbolToFetch = targetTicker || ticker
@@ -39,13 +42,13 @@ const Dashboard = () => {
 
     try {
       const response = await axiosInstance.post('/predict/', {
-        ticker: symbolToFetch.trim().toUpperCase()
+        ticker: symbolToFetch.trim().toUpperCase(),
       })
       setStockData(response.data)
       setTicker(response.data.ticker)
     } catch (err) {
       console.error(err)
-      setError(err.response?.data?.error || 'Failed to fetch stock data. Please check the ticker symbol.')
+      setError(err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.')
     } finally {
       setLoading(false)
     }
@@ -54,7 +57,8 @@ const Dashboard = () => {
   useEffect(() => {
     let ignore = false
 
-    axiosInstance.post('/predict/', { ticker: 'SCOM.NR' })
+    axiosInstance
+      .post('/predict/', { ticker: 'SCOM.NR' })
       .then((response) => {
         if (!ignore) {
           setStockData(response.data)
@@ -65,7 +69,7 @@ const Dashboard = () => {
       .catch((err) => {
         if (!ignore) {
           console.error(err)
-          setError(err.response?.data?.error || 'Failed to fetch stock data.')
+          setError(err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.')
           setLoading(false)
         }
       })
@@ -80,78 +84,89 @@ const Dashboard = () => {
     fetchStockData(ticker)
   }
 
+  const saveCurrentToWatchlist = async () => {
+    if (!stockData) return
+    setSaveStatus('saving')
+    try {
+      await axiosInstance.post('/watchlist/', {
+        symbol: stockData.ticker,
+        name: stockData.company_name || stockData.ticker,
+        asset_type: 'STOCK',
+      })
+      setWatchlistRefresh((prev) => prev + 1)
+      setSaveStatus('saved')
+      setTimeout(() => setSaveStatus(''), 2000)
+    } catch (err) {
+      setSaveStatus('exists')
+      setTimeout(() => setSaveStatus(''), 2000)
+    }
+  }
+
   const formatCurrency = (amount, currency) => {
     if (amount === undefined || amount === null) return ''
     return currency === 'KES' ? `KES ${amount}` : `$${amount}`
   }
 
-  const chartData = stockData ? {
-    labels: stockData.dates,
-    datasets: [
-      {
-        label: `${stockData.ticker} Close Price (${stockData.currency})`,
-        data: stockData.close_prices,
-        borderColor: 'rgb(13, 110, 253)',
-        backgroundColor: 'rgba(13, 110, 253, 0.1)',
-        tension: 0.1,
-        borderWidth: 2,
-        spanGaps: true,
-      },
-      {
-        label: 'ML Price Forecast (Next 30 Days)',
-        data: stockData.predictions,
-        borderColor: 'rgb(40, 167, 69)',
-        borderDash: [5, 5],
-        borderWidth: 2,
-        tension: 0.1,
-        pointRadius: 0,
-        spanGaps: true,
-      },
-      {
-        label: '100-Day MA',
-        data: stockData.ma_100,
-        borderColor: 'rgb(255, 193, 7)',
-        borderWidth: 1.5,
-        tension: 0.1,
-        pointRadius: 0,
-        spanGaps: true,
-      },
-      {
-        label: '200-Day MA',
-        data: stockData.ma_200,
-        borderColor: 'rgb(220, 53, 69)',
-        borderWidth: 1.5,
-        tension: 0.1,
-        pointRadius: 0,
-        spanGaps: true,
-      },
-    ],
-  } : null
+  const chartData = stockData
+    ? {
+        labels: stockData.dates,
+        datasets: [
+          {
+            label: `${stockData.ticker} Close Price (${stockData.currency})`,
+            data: stockData.close_prices,
+            borderColor: 'rgb(13, 110, 253)',
+            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            tension: 0.1,
+            borderWidth: 2,
+            spanGaps: true,
+          },
+          {
+            label: 'ML Price Forecast (Next 30 Days)',
+            data: stockData.predictions,
+            borderColor: 'rgb(40, 167, 69)',
+            borderDash: [5, 5],
+            borderWidth: 2,
+            tension: 0.1,
+            pointRadius: 0,
+            spanGaps: true,
+          },
+          {
+            label: '100-Day MA',
+            data: stockData.ma_100,
+            borderColor: 'rgb(255, 193, 7)',
+            borderWidth: 1.5,
+            tension: 0.1,
+            pointRadius: 0,
+            spanGaps: true,
+          },
+          {
+            label: '200-Day MA',
+            data: stockData.ma_200,
+            borderColor: 'rgb(220, 53, 69)',
+            borderWidth: 1.5,
+            tension: 0.1,
+            pointRadius: 0,
+            spanGaps: true,
+          },
+        ],
+      }
+    : null
 
   const chartOptions = {
     responsive: true,
     plugins: {
-      legend: {
-        position: 'top',
-        labels: { color: '#ffffff' }
-      },
+      legend: { position: 'top', labels: { color: '#ffffff' } },
       title: {
         display: true,
-        text: `Historical Trend & Machine Learning Forecast`,
+        text: 'Historical Trend & Machine Learning Forecast',
         color: '#ffffff',
-        font: { size: 16 }
+        font: { size: 16 },
       },
     },
     scales: {
-      x: {
-        ticks: { color: '#adb5bd', maxTicksLimit: 12 },
-        grid: { color: 'rgba(255, 255, 255, 0.1)' }
-      },
-      y: {
-        ticks: { color: '#adb5bd' },
-        grid: { color: 'rgba(255, 255, 255, 0.1)' }
-      }
-    }
+      x: { ticks: { color: '#adb5bd', maxTicksLimit: 12 }, grid: { color: 'rgba(255, 255, 255, 0.1)' } },
+      y: { ticks: { color: '#adb5bd' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } },
+    },
   }
 
   return (
@@ -160,7 +175,14 @@ const Dashboard = () => {
         <h2 className="fw-bold m-0">Stock Prediction Dashboard</h2>
         <span className="badge bg-secondary">NSE Kenya, Global Stocks & Kenyan MMFs</span>
       </div>
-      
+
+      {/* User Watchlist Strip */}
+      <Watchlist
+        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)}
+        activeTicker={stockData?.ticker}
+        refreshTrigger={watchlistRefresh}
+      />
+
       {/* Search Form */}
       <div className="card bg-dark border-secondary p-4 mb-4 shadow">
         <form onSubmit={handleSearchSubmit} className="row g-3 align-items-center">
@@ -183,6 +205,28 @@ const Dashboard = () => {
           <div className="col-auto">
             <button type="submit" className="btn btn-primary px-4" disabled={loading}>
               {loading ? 'Analyzing...' : 'Fetch & Predict'}
+            </button>
+          </div>
+          <div className="col-auto">
+            <button
+              type="button"
+              className={`btn ${
+                saveStatus === 'saved'
+                  ? 'btn-success'
+                  : saveStatus === 'exists'
+                  ? 'btn-secondary'
+                  : 'btn-outline-warning'
+              }`}
+              onClick={saveCurrentToWatchlist}
+              disabled={!stockData || saveStatus === 'saving'}
+            >
+              {saveStatus === 'saving'
+                ? 'Saving...'
+                : saveStatus === 'saved'
+                ? '✓ Saved!'
+                : saveStatus === 'exists'
+                ? 'Already Saved'
+                : '⭐ Save to Watchlist'}
             </button>
           </div>
         </form>
@@ -208,8 +252,16 @@ const Dashboard = () => {
               </h3>
             </div>
           </div>
-
-        <div className="col-md-3 mb-3">
+          <div className="col-md-3 mb-3">
+            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
+              <h6 className="text-muted text-uppercase small">Expected Upside</h6>
+              <h3 className={`fw-bold mb-0 ${stockData.upside_downside >= 0 ? 'text-success' : 'text-danger'}`}>
+                {stockData.upside_downside >= 0 ? '+' : ''}
+                {stockData.upside_downside}%
+              </h3>
+            </div>
+          </div>
+          <div className="col-md-3 mb-3">
             <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
               <h6 className="text-muted text-uppercase small">Consensus Signal</h6>
               <h3
@@ -225,23 +277,6 @@ const Dashboard = () => {
               </h3>
             </div>
           </div>
-
-          {/* <div className="col-md-3 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
-              <h6 className="text-muted text-uppercase small">Expected Upside</h6>
-              <h3 className={`fw-bold mb-0 ${stockData.upside_downside >= 0 ? 'text-success' : 'text-danger'}`}>
-                {stockData.upside_downside >= 0 ? '+' : ''}{stockData.upside_downside}%
-              </h3>
-            </div>
-          </div>
-          <div className="col-md-3 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
-              <h6 className="text-muted text-uppercase small">Consensus Signal</h6>
-              <h3 className={`fw-bold mb-0 ${stockData.consensus.includes('Buy') ? 'text-success' : 'text-warning'}`}>
-                {stockData.consensus}
-              </h3>
-            </div>
-          </div> */}
         </div>
       )}
 
@@ -259,7 +294,10 @@ const Dashboard = () => {
       )}
 
       {/* Global vs Local Gauge & Screener Table */}
-      <StockScreener onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)} />
+      <StockScreener
+        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)}
+        onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)}
+      />
 
       {/* All Kenyan Money Market Funds (KES & USD) */}
       <KenyanMMFs />

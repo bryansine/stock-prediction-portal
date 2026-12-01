@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import axiosInstance from '../../axiosInstance'
 
-const StockScreener = ({ onSelectTicker }) => {
+const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
   const [market, setMarket] = useState('NSE')
   const [stocks, setStocks] = useState([])
   const [marketStats, setMarketStats] = useState({ US: 0, NSE: 0 })
@@ -9,6 +9,8 @@ const StockScreener = ({ onSelectTicker }) => {
   const [switchingMarket, setSwitchingMarket] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedSector, setSelectedSector] = useState('ALL')
+  const [savingTicker, setSavingTicker] = useState(null)
+  const [savedTickers, setSavedTickers] = useState({})
 
   // Load initial benchmark stats for both markets on mount
   useEffect(() => {
@@ -59,6 +61,31 @@ const StockScreener = ({ onSelectTicker }) => {
       console.error(`Error fetching ${targetMarket} stocks:`, err)
     } finally {
       setSwitchingMarket(false)
+    }
+  }
+
+  const handleSaveToWatchlist = async (item) => {
+    setSavingTicker(item.ticker)
+    try {
+      await axiosInstance.post('/watchlist/', {
+        symbol: item.ticker,
+        name: item.company,
+        asset_type: 'STOCK',
+      })
+      if (onWatchlistUpdated) {
+        onWatchlistUpdated()
+      }
+      setSavedTickers((prev) => ({ ...prev, [item.ticker]: 'saved' }))
+      setTimeout(() => {
+        setSavedTickers((prev) => ({ ...prev, [item.ticker]: null }))
+      }, 2000)
+    } catch (err) {
+      setSavedTickers((prev) => ({ ...prev, [item.ticker]: 'exists' }))
+      setTimeout(() => {
+        setSavedTickers((prev) => ({ ...prev, [item.ticker]: null }))
+      }, 2000)
+    } finally {
+      setSavingTicker(null)
     }
   }
 
@@ -233,7 +260,7 @@ const StockScreener = ({ onSelectTicker }) => {
                   <th>Price</th>
                   <th>30D Price Target</th>
                   <th>Upside / Downside</th>
-                  <th>Action</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -255,15 +282,38 @@ const StockScreener = ({ onSelectTicker }) => {
                       </span>
                     </td>
                     <td>
-                      <button
-                        className="btn btn-sm btn-outline-primary"
-                        onClick={() => {
-                          onSelectTicker(item.ticker)
-                          window.scrollTo({ top: 0, behavior: 'smooth' })
-                        }}
-                      >
-                        Analyze
-                      </button>
+                      <div className="d-flex gap-2">
+                        <button
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => {
+                            onSelectTicker(item.ticker)
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }}
+                        >
+                          Analyze
+                        </button>
+                        <button
+                          className={`btn btn-sm ${
+                            savedTickers[item.ticker] === 'saved'
+                              ? 'btn-success'
+                              : savedTickers[item.ticker] === 'exists'
+                              ? 'btn-secondary'
+                              : 'btn-outline-warning'
+                          }`}
+                          title="Save to Watchlist"
+                          disabled={savingTicker === item.ticker}
+                          onClick={() => handleSaveToWatchlist(item)}
+                        >
+                          {savingTicker === item.ticker
+                            ? '...'
+                            : savedTickers[item.ticker] === 'saved'
+                            ? '✓'
+                            : savedTickers[item.ticker] === 'exists'
+                            ? '•'
+                            : '⭐'}
+                        </button>
+
+                      </div>
                     </td>
                   </tr>
                 ))}
