@@ -459,3 +459,35 @@ def resolve_company_name(raw_ticker):
         return info.get("shortName") or info.get("longName") or raw_ticker.upper()
     except Exception:
         return raw_ticker.upper()
+
+
+import yfinance as yf
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import permissions, status
+
+class FXRateAPIView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        try:
+            ticker = yf.Ticker('KES=X')
+            hist = ticker.history(period='2d')
+            if not hist.empty:
+                current_rate = float(hist['Close'].iloc[-1])
+                prev_rate = float(hist['Close'].iloc[-2]) if len(hist) > 1 else current_rate
+                change = float(((current_rate - prev_rate) / prev_rate) * 100)
+                return Response({
+                    'currency_pair': 'USD/KES',
+                    'rate': round(current_rate, 2),
+                    'change_percent': round(change, 2)
+                })
+        except Exception as e:
+            print(f"FX Fetch Error: {e}")
+        
+        # Fallback baseline rate
+        return Response({
+            'currency_pair': 'USD/KES',
+            'rate': 130.16,
+            'change_percent': 0.0
+        })

@@ -6,7 +6,8 @@ from .views import (
     StockScreenerAPIView, 
     KenyanMMFListAPIView,
     WatchlistListCreateAPIView,
-    WatchlistDeleteAPIView
+    WatchlistDeleteAPIView,
+    FXRateAPIView,
 )
 
 urlpatterns = [
@@ -18,4 +19,5 @@ urlpatterns = [
     path('mmfs/', KenyanMMFListAPIView.as_view(), name='kenyan_mmfs'),
     path('watchlist/', WatchlistListCreateAPIView.as_view(), name='watchlist_list_create'),
     path('watchlist/<str:symbol>/', WatchlistDeleteAPIView.as_view(), name='watchlist_delete'),
+    path('fx-rate/', FXRateAPIView.as_view(), name='fx-rate'),
 ]

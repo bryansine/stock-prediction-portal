@@ -3,6 +3,8 @@ import axiosInstance from '../../axiosInstance'
 import StockScreener from './StockScreener'
 import KenyanMMFs from './KenyanMMFs'
 import Watchlist from './Watchlist'
+import FxTickerBar from './FxTickerBar'
+import PortfolioAllocator from './PortfolioAllocator'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -176,6 +178,9 @@ const Dashboard = () => {
         <span className="badge bg-secondary">NSE Kenya, Global Stocks & Kenyan MMFs</span>
       </div>
 
+      {/* Live FX Rate & Converter Bar */}
+      <FxTickerBar />
+
       {/* User Watchlist Strip */}
       <Watchlist
         onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)}
@@ -292,6 +297,9 @@ const Dashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Core-Satellite Portfolio Allocator */}
+      <PortfolioAllocator stockData={stockData} />
 
       {/* Global vs Local Gauge & Screener Table */}
       <StockScreener
