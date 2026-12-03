@@ -15,12 +15,12 @@ const PortfolioAllocator = ({ stockData }) => {
   const mmfAllocation = capital * currentWeights.mmf
   const stockAllocation = capital * currentWeights.stock
 
-  // Assumed average MMF net return ~9.5%, Stock upside from current active stock data or default 12%
+  // MMF net yield is annualized (~9.5%), while stock upside is the 30-day ML forecast (or 12% baseline)
   const avgMmfNetYield = 0.095
   const stockUpside = stockData ? stockData.upside_downside / 100 : 0.12
 
   const estimatedAnnualReturn = (mmfAllocation * avgMmfNetYield) + (stockAllocation * stockUpside)
-  const blendedYieldPercent = ((estimatedAnnualReturn / capital) * 100).toFixed(2)
+  const blendedYieldPercent = capital > 0 ? ((estimatedAnnualReturn / capital) * 100).toFixed(2) : '0.00'
 
   return (
     <div className="card bg-dark border-secondary p-4 shadow mb-4">
@@ -71,7 +71,13 @@ const PortfolioAllocator = ({ stockData }) => {
         <div className="col-md-7">
           <div className="d-flex justify-content-between text-muted small mb-1">
             <span>Strategy: <strong className="text-light">{currentWeights.label}</strong></span>
-            <span>Blended 1-Yr Forecast: <strong className="text-success">+{blendedYieldPercent}%</strong></span>
+            <span>
+              Blended Forecast:{' '}
+              <strong className={Number(blendedYieldPercent) >= 0 ? 'text-success' : 'text-danger'}>
+                {Number(blendedYieldPercent) >= 0 ? '+' : ''}
+                {blendedYieldPercent}%
+              </strong>
+            </span>
           </div>
           <div className="progress" style={{ height: '12px' }}>
             <div
@@ -99,21 +105,25 @@ const PortfolioAllocator = ({ stockData }) => {
           <div className="p-3 bg-black bg-opacity-50 rounded border border-secondary">
             <span className="text-muted small text-uppercase">MMF Core Allocation</span>
             <h4 className="fw-bold text-success mt-1 mb-0">KES {mmfAllocation.toLocaleString()}</h4>
-            <small className="text-muted">Earns ~9.5% net post-tax daily yields</small>
+            <small className="text-muted">Earns ~9.5% net post-tax annual yield</small>
           </div>
         </div>
         <div className="col-md-4 mb-2">
           <div className="p-3 bg-black bg-opacity-50 rounded border border-secondary">
             <span className="text-muted small text-uppercase">Equity Satellite Allocation</span>
             <h4 className="fw-bold text-primary mt-1 mb-0">KES {stockAllocation.toLocaleString()}</h4>
-            <small className="text-muted">Targeting active stock upside</small>
+            <small className="text-muted">
+              {stockData ? `Targeting ${stockData.ticker} 30D upside` : 'Targeting active stock upside'}
+            </small>
           </div>
         </div>
         <div className="col-md-4 mb-2">
           <div className="p-3 bg-black bg-opacity-50 rounded border border-secondary">
-            <span className="text-muted small text-uppercase">Est. 1-Yr Net Earnings</span>
-            <h4 className="fw-bold text-info mt-1 mb-0">+KES {Math.round(estimatedAnnualReturn).toLocaleString()}</h4>
-            <small className="text-muted">Combined blended portfolio return</small>
+            <span className="text-muted small text-uppercase">Est. Blended Return</span>
+            <h4 className={`fw-bold mt-1 mb-0 ${estimatedAnnualReturn >= 0 ? 'text-info' : 'text-danger'}`}>
+              {estimatedAnnualReturn >= 0 ? '+' : ''}KES {Math.round(estimatedAnnualReturn).toLocaleString()}
+            </h4>
+            <small className="text-muted">1-Yr MMF yield + 30D equity forecast</small>
           </div>
         </div>
       </div>
