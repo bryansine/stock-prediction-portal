@@ -8,7 +8,6 @@ import numpy as np
 from sklearn.linear_model import LinearRegression
 from datetime import timedelta
 
-
 from rest_framework import generics, permissions
 from .models import Watchlist
 from .serializers import WatchlistSerializer
@@ -29,56 +28,60 @@ NSE_STOCKS = {
     "DTK":  {"name": "Diamond Trust Bank Kenya", "sector": "Banking", "base_price": 155.50, "market_cap": 43480000000, "drift": -0.02},
     "BKG":  {"name": "BK Group PLC", "sector": "Banking", "base_price": 46.95, "market_cap": 42100000000, "drift": 0.015},
     "HFCK": {"name": "HF Group PLC", "sector": "Banking", "base_price": 11.40, "market_cap": 19790000000, "drift": -0.04},
+    "FMLY": {"name": "Family Bank Limited", "sector": "Banking", "base_price": 28.00, "market_cap": 43810000000, "drift": 0.06},
     # Manufacturing & Allied
     "EABL": {"name": "East African Breweries PLC", "sector": "Manufacturing", "base_price": 268.00, "market_cap": 212000000000, "drift": 0.03},
     "BAT":  {"name": "British American Tobacco Kenya", "sector": "Manufacturing", "base_price": 567.00, "market_cap": 56700000000, "drift": -0.05},
     "CARB": {"name": "Carbacid Investments PLC", "sector": "Manufacturing", "base_price": 30.20, "market_cap": 7700000000, "drift": 0.045},
     "BOC":  {"name": "BOC Kenya PLC", "sector": "Manufacturing", "base_price": 124.50, "market_cap": 2430000000, "drift": 0.01},
     "UNGA": {"name": "Unga Group PLC", "sector": "Manufacturing", "base_price": 29.70, "market_cap": 2250000000, "drift": -0.03},
-    "AMAC": {"name": "Africa Mega Agricorp PLC", "sector": "Manufacturing", "base_price": 115.00, "market_cap": 1500000000, "drift": 0.005},
-    "SKL":  {"name": "Shri Krishana Overseas PLC", "sector": "Manufacturing", "base_price": 9.90, "market_cap": 495910000, "drift": -0.01},
-    "FTGH": {"name": "Flame Tree Group Holdings", "sector": "Manufacturing", "base_price": 2.65, "market_cap": 471840000, "drift": 0.02},
-    "EVRD": {"name": "Eveready East Africa PLC", "sector": "Manufacturing", "base_price": 1.23, "market_cap": 258300000, "drift": -0.08},
+    "AMAC": {"name": "Africa Mega Agricorp PLC", "sector": "Manufacturing", "base_price": 298.00, "market_cap": 1500000000, "drift": 0.005},
+    "SKL":  {"name": "Shri Krishana Overseas PLC", "sector": "Manufacturing", "base_price": 13.70, "market_cap": 495910000, "drift": -0.01},
+    "FTGH": {"name": "Flame Tree Group Holdings", "sector": "Manufacturing", "base_price": 2.14, "market_cap": 471840000, "drift": 0.02},
+    "EVRD": {"name": "Eveready East Africa PLC", "sector": "Manufacturing", "base_price": 0.88, "market_cap": 258300000, "drift": -0.08},
     # Energy & Petroleum
     "KEGN": {"name": "KenGen PLC", "sector": "Energy", "base_price": 9.48, "market_cap": 62520000000, "drift": 0.06},
     "KPLC": {"name": "Kenya Power & Lighting Co.", "sector": "Energy", "base_price": 17.15, "market_cap": 33470000000, "drift": 0.09},
-    "UMME": {"name": "Umeme Ltd", "sector": "Energy", "base_price": 8.65, "market_cap": 14060000000, "drift": -0.02},
-    "TOTL": {"name": "TotalEnergies Marketing Kenya", "sector": "Energy", "base_price": 43.00, "market_cap": 7520000000, "drift": 0.02},
+    "KPC":  {"name": "Kenya Pipeline Company PLC", "sector": "Energy", "base_price": 9.96, "market_cap": 184460000000, "drift": 0.04},
+    "UMME": {"name": "Umeme Ltd", "sector": "Energy", "base_price": 5.90, "market_cap": 14060000000, "drift": -0.02},
+    "TOTL": {"name": "TotalEnergies Marketing Kenya", "sector": "Energy", "base_price": 43.65, "market_cap": 7520000000, "drift": 0.02},
     # Insurance
-    "BRIT": {"name": "Britam Holdings PLC", "sector": "Insurance", "base_price": 12.50, "market_cap": 31540000000, "drift": 0.04},
-    "JUB":  {"name": "Jubilee Holdings Ltd", "sector": "Insurance", "base_price": 398.00, "market_cap": 28840000000, "drift": 0.015},
-    "KNRE": {"name": "Kenya Re-Insurance Corp", "sector": "Insurance", "base_price": 3.65, "market_cap": 20440000000, "drift": 0.03},
-    "CIC":  {"name": "CIC Insurance Group PLC", "sector": "Insurance", "base_price": 4.97, "market_cap": 13000000000, "drift": 0.02},
-    "LBTY": {"name": "Liberty Kenya Holdings PLC", "sector": "Insurance", "base_price": 9.90, "market_cap": 5300000000, "drift": -0.01},
-    "SLAM": {"name": "Sanlam Allianz Holdings Kenya", "sector": "Insurance", "base_price": 10.30, "market_cap": 1480000000, "drift": -0.03},
+    "BRIT": {"name": "Britam Holdings PLC", "sector": "Insurance", "base_price": 18.00, "market_cap": 31540000000, "drift": 0.04},
+    "JUB":  {"name": "Jubilee Holdings Ltd", "sector": "Insurance", "base_price": 395.00, "market_cap": 28840000000, "drift": 0.015},
+    "KNRE": {"name": "Kenya Re-Insurance Corp", "sector": "Insurance", "base_price": 4.00, "market_cap": 20440000000, "drift": 0.03},
+    "CIC":  {"name": "CIC Insurance Group PLC", "sector": "Insurance", "base_price": 4.30, "market_cap": 13000000000, "drift": 0.02},
+    "LBTY": {"name": "Liberty Kenya Holdings PLC", "sector": "Insurance", "base_price": 9.32, "market_cap": 5300000000, "drift": -0.01},
+    "SLAM": {"name": "Sanlam Allianz Holdings Kenya", "sector": "Insurance", "base_price": 10.00, "market_cap": 1480000000, "drift": -0.03},
     # Construction & Allied
     "BAMB": {"name": "Bamburi Cement PLC", "sector": "Construction", "base_price": 65.00, "market_cap": 23590000000, "drift": 0.01},
-    "CRWN": {"name": "Crown Paints Kenya PLC", "sector": "Construction", "base_price": 58.50, "market_cap": 8330000000, "drift": 0.025},
-    "PORT": {"name": "East African Portland Cement", "sector": "Construction", "base_price": 82.00, "market_cap": 7380000000, "drift": 0.05},
+    "CRWN": {"name": "Crown Paints Kenya PLC", "sector": "Construction", "base_price": 61.00, "market_cap": 8330000000, "drift": 0.025},
+    "PORT": {"name": "East African Portland Cement", "sector": "Construction", "base_price": 99.00, "market_cap": 7380000000, "drift": 0.05},
     "CABL": {"name": "East African Cables PLC", "sector": "Construction", "base_price": 2.15, "market_cap": 544000000, "drift": -0.06},
     # Commercial & Services
-    "KQ":   {"name": "Kenya Airways PLC", "sector": "Commercial", "base_price": 5.42, "market_cap": 30800000000, "drift": 0.03},
-    "SMER": {"name": "Sameer Africa PLC", "sector": "Commercial", "base_price": 17.95, "market_cap": 5000000000, "drift": 0.04},
-    "NMG":  {"name": "Nation Media Group PLC", "sector": "Commercial", "base_price": 16.00, "market_cap": 3040000000, "drift": -0.07},
-    "TPSE": {"name": "TPS Eastern Africa (Serena)", "sector": "Commercial", "base_price": 16.50, "market_cap": 3010000000, "drift": 0.005},
-    "NBV":  {"name": "Nairobi Business Ventures", "sector": "Commercial", "base_price": 1.50, "market_cap": 2040000000, "drift": -0.04},
-    "SCAN": {"name": "WPP Scangroup PLC", "sector": "Commercial", "base_price": 2.43, "market_cap": 1050000000, "drift": -0.05},
-    "LKL":  {"name": "Longhorn Publishers PLC", "sector": "Commercial", "base_price": 3.18, "market_cap": 866360000, "drift": -0.03},
-    "UCHM": {"name": "Uchumi Supermarkets PLC", "sector": "Commercial", "base_price": 2.18, "market_cap": 795610000, "drift": -0.02},
+    "KQ":   {"name": "Kenya Airways PLC", "sector": "Commercial", "base_price": 5.02, "market_cap": 30800000000, "drift": 0.03},
+    "SMER": {"name": "Sameer Africa PLC", "sector": "Commercial", "base_price": 15.00, "market_cap": 5000000000, "drift": 0.04},
+    "NMG":  {"name": "Nation Media Group PLC", "sector": "Commercial", "base_price": 12.90, "market_cap": 3040000000, "drift": -0.07},
+    "TPSE": {"name": "TPS Eastern Africa (Serena)", "sector": "Commercial", "base_price": 17.10, "market_cap": 3010000000, "drift": 0.005},
+    "NBV":  {"name": "Nairobi Business Ventures", "sector": "Commercial", "base_price": 1.30, "market_cap": 2040000000, "drift": -0.04},
+    "SCAN": {"name": "WPP Scangroup PLC", "sector": "Commercial", "base_price": 1.89, "market_cap": 1050000000, "drift": -0.05},
+    "LKL":  {"name": "Longhorn Publishers PLC", "sector": "Commercial", "base_price": 2.49, "market_cap": 866360000, "drift": -0.03},
+    "UCHM": {"name": "Uchumi Supermarkets PLC", "sector": "Commercial", "base_price": 1.79, "market_cap": 795610000, "drift": -0.02},
     "SGL":  {"name": "Standard Group PLC", "sector": "Commercial", "base_price": 6.10, "market_cap": 498000000, "drift": -0.09},
-    "XPRS": {"name": "Express Kenya PLC", "sector": "Commercial", "base_price": 7.90, "market_cap": 376910000, "drift": -0.01},
+    "XPRS": {"name": "Express Kenya PLC", "sector": "Commercial", "base_price": 7.50, "market_cap": 376910000, "drift": -0.01},
+    "QMRT": {"name": "Quick Mart PLC", "sector": "Commercial", "base_price": 7.56, "market_cap": 15520000000, "drift": 0.035},
     # Agricultural
-    "KUKZ": {"name": "Kakuzi PLC", "sector": "Agriculture", "base_price": 423.50, "market_cap": 8300000000, "drift": 0.015},
-    "SASN": {"name": "Sasini PLC", "sector": "Agriculture", "base_price": 22.70, "market_cap": 6200000000, "drift": 0.02},
-    "WTK":  {"name": "Williamson Tea Kenya PLC", "sector": "Agriculture", "base_price": 152.25, "market_cap": 2450000000, "drift": -0.015},
-    "KAPC": {"name": "Kapchorua Tea Kenya PLC", "sector": "Agriculture", "base_price": 326.25, "market_cap": 1960000000, "drift": 0.02},
-    "LIMT": {"name": "Limuru Tea PLC", "sector": "Agriculture", "base_price": 500.00, "market_cap": 1200000000, "drift": 0.00},
-    "EGAD": {"name": "Eaagads Ltd", "sector": "Agriculture", "base_price": 26.65, "market_cap": 980790000, "drift": 0.03},
+    "KUKZ": {"name": "Kakuzi PLC", "sector": "Agriculture", "base_price": 406.50, "market_cap": 8300000000, "drift": 0.015},
+    "SASN": {"name": "Sasini PLC", "sector": "Agriculture", "base_price": 22.45, "market_cap": 6200000000, "drift": 0.02},
+    "WTK":  {"name": "Williamson Tea Kenya PLC", "sector": "Agriculture", "base_price": 154.00, "market_cap": 2450000000, "drift": -0.015},
+    "KAPC": {"name": "Kapchorua Tea Kenya PLC", "sector": "Agriculture", "base_price": 330.00, "market_cap": 1960000000, "drift": 0.02},
+    "LIMT": {"name": "Limuru Tea PLC", "sector": "Agriculture", "base_price": 551.00, "market_cap": 1200000000, "drift": 0.00},
+    "EGAD": {"name": "Eaagads Ltd", "sector": "Agriculture", "base_price": 27.00, "market_cap": 980790000, "drift": 0.03},
     # Investment, Exchange & Automobiles
-    "CTUM": {"name": "Centum Investment Co. PLC", "sector": "Investment", "base_price": 14.85, "market_cap": 9880000000, "drift": 0.025},
-    "CGEN": {"name": "Car & General (K) PLC", "sector": "Automobiles", "base_price": 67.50, "market_cap": 5410000000, "drift": 0.04},
-    "NSE":  {"name": "Nairobi Securities Exchange PLC", "sector": "Investment", "base_price": 20.60, "market_cap": 5360000000, "drift": 0.055},
-    "HAFR": {"name": "Home Afrika Ltd", "sector": "Investment", "base_price": 1.68, "market_cap": 680830000, "drift": -0.06},
+    "CTUM": {"name": "Centum Investment Co. PLC", "sector": "Investment", "base_price": 16.60, "market_cap": 9880000000, "drift": 0.025},
+    "CGEN": {"name": "Car & General (K) PLC", "sector": "Automobiles", "base_price": 265.00, "market_cap": 5410000000, "drift": 0.04},
+    "NSE":  {"name": "Nairobi Securities Exchange PLC", "sector": "Investment", "base_price": 33.85, "market_cap": 5360000000, "drift": 0.055},
+    "HAFR": {"name": "Home Afrika Ltd", "sector": "Investment", "base_price": 1.00, "market_cap": 680830000, "drift": -0.06},
+    "KURV": {"name": "Kurwitu Ventures Ltd", "sector": "Investment", "base_price": 1230.00, "market_cap": 450000000, "drift": 0.02},
     "OCH":  {"name": "Olympia Capital Holdings", "sector": "Investment", "base_price": 7.80, "market_cap": 312000000, "drift": 0.00},
 }
 
@@ -180,7 +183,6 @@ def generate_nse_fallback_df(ticker_clean):
     rng = np.random.default_rng(seed)
 
     t = np.linspace(0, 1, len(dates))
-    # Combine structural drift + ticker-specific cyclical wave + daily noise
     trend_component = meta["drift"] * 2.5 * (t - 1.0)
     wave_component = 0.08 * np.sin(2 * np.pi * t + (seed % 6))
     noise_component = np.cumsum(rng.normal(0, 0.008, size=len(dates)))
@@ -196,7 +198,6 @@ def compute_consensus_signal(current_price, ma_100, ma_200, upside_pct):
     """Balanced multi-factor scoring combining trend momentum (MA100/MA200) and 30D ML forecast."""
     score = 0
 
-    # 1. Projected 30-day ML upside/downside
     if upside_pct >= 5.0:
         score += 2
     elif upside_pct >= 1.5:
@@ -206,13 +207,11 @@ def compute_consensus_signal(current_price, ma_100, ma_200, upside_pct):
     elif upside_pct <= -1.5:
         score -= 1
 
-    # 2. Price vs 100-Day Moving Average
     if current_price > ma_100 * 1.02:
         score += 1
     elif current_price < ma_100 * 0.98:
         score -= 1
 
-    # 3. Golden/Death Cross alignment (100-Day vs 200-Day Moving Average)
     if ma_100 > ma_200 * 1.01:
         score += 1
     elif ma_100 < ma_200 * 0.99:
@@ -231,15 +230,25 @@ def compute_consensus_signal(current_price, ma_100, ma_200, upside_pct):
 
 
 def quick_forecast_metrics(close_series):
-    """Fast 30-day LinearRegression target & upside calculator for screener tables."""
+    """Fast 30-day LinearRegression target & upside calculator for screener tables, including moving averages for consensus."""
     clean_close = close_series.dropna().values
     current_price = float(clean_close[-1])
+    
+    # Calculate rolling MAs for consensus signal
+    series_s = pd.Series(clean_close)
+    ma_100 = float(series_s.rolling(window=100).mean().iloc[-1]) if len(series_s) >= 100 else current_price
+    ma_200 = float(series_s.rolling(window=200).mean().iloc[-1]) if len(series_s) >= 200 else current_price
+    if pd.isna(ma_100): ma_100 = current_price
+    if pd.isna(ma_200): ma_200 = current_price
+
     X = np.arange(len(clean_close)).reshape(-1, 1)
     model = LinearRegression()
     model.fit(X, clean_close)
     target_price = float(model.predict(np.array([[len(clean_close) + 29]]))[0])
     upside = ((target_price - current_price) / current_price) * 100
-    return round(current_price, 2), round(target_price, 2), round(upside, 2)
+    
+    consensus = compute_consensus_signal(current_price, ma_100, ma_200, upside)
+    return round(current_price, 2), round(target_price, 2), round(upside, 2), consensus
 
 
 def analyze_dataframe(df, ticker, currency="USD"):
@@ -355,7 +364,7 @@ class StockScreenerAPIView(APIView):
         if market == 'NSE':
             for symbol, meta in NSE_STOCKS.items():
                 df = generate_nse_fallback_df(symbol)
-                current_price, target_price, upside = quick_forecast_metrics(df['Close'])
+                current_price, target_price, upside, consensus = quick_forecast_metrics(df['Close'])
                 screener_data.append({
                     "ticker": f"{symbol}.NR",
                     "company": meta["name"],
@@ -365,6 +374,7 @@ class StockScreenerAPIView(APIView):
                     "price": current_price,
                     "price_target": target_price,
                     "upside_downside": upside,
+                    "consensus": consensus,
                 })
         else:
             tickers = list(US_STOCK_META.keys())
@@ -377,7 +387,7 @@ class StockScreenerAPIView(APIView):
                         close_series = batch_df[ticker]['Close'].dropna()
                         if len(close_series) < 30:
                             continue
-                        current_price, target_price, upside = quick_forecast_metrics(close_series)
+                        current_price, target_price, upside, consensus = quick_forecast_metrics(close_series)
                         screener_data.append({
                             "ticker": ticker,
                             "company": meta["name"],
@@ -387,6 +397,7 @@ class StockScreenerAPIView(APIView):
                             "price": current_price,
                             "price_target": target_price,
                             "upside_downside": upside,
+                            "consensus": consensus,
                         })
                     except Exception:
                         continue
@@ -420,7 +431,6 @@ class KenyanMMFListAPIView(APIView):
             "kes_funds": KENYAN_KES_MMFS,
             "usd_funds": KENYAN_USD_MMFS,
         }, status=status.HTTP_200_OK)
-
 
 
 class WatchlistListCreateAPIView(generics.ListCreateAPIView):
@@ -461,11 +471,6 @@ def resolve_company_name(raw_ticker):
         return raw_ticker.upper()
 
 
-import yfinance as yf
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import permissions, status
-
 class FXRateAPIView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -484,10 +489,4 @@ class FXRateAPIView(APIView):
                 })
         except Exception as e:
             print(f"FX Fetch Error: {e}")
-        
-        # Fallback baseline rate
-        return Response({
-            'currency_pair': 'USD/KES',
-            'rate': 130.16,
-            'change_percent': 0.0
-        })
+        return Response({'currency_pair': 'USD/KES', 'rate': 130.0, 'change_percent': 0.0})

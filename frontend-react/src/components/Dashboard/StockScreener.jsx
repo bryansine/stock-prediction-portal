@@ -9,6 +9,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
   const [switchingMarket, setSwitchingMarket] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedSector, setSelectedSector] = useState('ALL')
+  const [activeFilterPill, setActiveFilterPill] = useState('ALL')
   const [savingTicker, setSavingTicker] = useState(null)
   const [savedTickers, setSavedTickers] = useState({})
 
@@ -47,6 +48,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
     if (targetMarket === market && stocks.length > 0) return
     setMarket(targetMarket)
     setSelectedSector('ALL')
+    setActiveFilterPill('ALL')
     setSearchQuery('')
     setSwitchingMarket(true)
 
@@ -103,13 +105,37 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
 
   const sectors = ['ALL', ...Array.from(new Set(stocks.map((s) => s.sector).filter(Boolean)))]
 
+  // Filter stocks by query, sector, and TradingView-style quick filter pills
   const filteredStocks = stocks.filter((item) => {
     const matchesQuery =
       item.ticker.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.company.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesSector = selectedSector === 'ALL' || item.sector === selectedSector
-    return matchesQuery && matchesSector
+
+    let matchesPill = true
+    if (activeFilterPill === 'TOP_UPSIDE') {
+      matchesPill = item.upside_downside >= 3.0
+    } else if (activeFilterPill === 'BEARISH') {
+      matchesPill = item.upside_downside < 0
+    } else if (activeFilterPill === 'PENNY') {
+      matchesPill = item.price <= (market === 'NSE' ? 20.0 : 15.0)
+    } else if (activeFilterPill === 'STRONG_BUY') {
+      matchesPill = item.consensus === 'Strong Buy'
+    }
+
+    return matchesQuery && matchesSector && matchesPill
   })
+
+  const getConsensusBadgeClass = (signal) => {
+    switch (signal) {
+      case 'Strong Buy': return 'bg-success text-white'
+      case 'Buy': return 'bg-success bg-opacity-75 text-white'
+      case 'Hold': return 'bg-warning text-dark'
+      case 'Sell': return 'bg-danger bg-opacity-75 text-white'
+      case 'Strong Sell': return 'bg-danger text-white'
+      default: return 'bg-secondary text-light'
+    }
+  }
 
   const isBusy = loading || switchingMarket
 
@@ -200,6 +226,30 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           </div>
         </div>
 
+        {/* TradingView-style Quick Filter Pill Chips */}
+        <div className="d-flex flex-wrap gap-2 mb-3 pb-2 border-bottom border-secondary">
+          {[
+            { id: 'ALL', label: 'All Stocks' },
+            { id: 'TOP_UPSIDE', label: '🚀 Top Upside (≥3%)' },
+            { id: 'STRONG_BUY', label: '⭐ Strong Buy' },
+            { id: 'BEARISH', label: '📉 Bearish / Pullback' },
+            { id: 'PENNY', label: '💰 Value / Low Price' },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              className={`btn btn-sm rounded-pill px-3 ${
+                activeFilterPill === pill.id
+                  ? 'btn-info text-dark fw-bold'
+                  : 'btn-outline-secondary text-light'
+              }`}
+              onClick={() => setActiveFilterPill(pill.id)}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+
         {/* Search & Sector Filter Bar */}
         <div className="row g-2 mb-3">
           <div className="col-md-7">
@@ -208,7 +258,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
               className="form-control form-control-sm bg-secondary text-light border-0"
               placeholder={
                 market === 'NSE'
-                  ? 'Search all 55 NSE stocks by ticker or name (e.g. SCOM, KCB, Bamburi, KenGen)...'
+                  ? 'Search all 58 NSE stocks by ticker or name (e.g. SCOM, KCB, FMLY, KPC)...'
                   : 'Search US stocks by ticker or name (e.g. AAPL, NVDA, JPM, Walmart)...'
               }
               value={searchQuery}
@@ -244,7 +294,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             </div>
             <div className="text-light fw-semibold">
               {market === 'NSE'
-                ? 'Loading all 55 Nairobi Securities Exchange (NSE) companies & ML targets...'
+                ? 'Loading all 58 Nairobi Securities Exchange (NSE) companies & ML targets...'
                 : 'Fetching live US Global (NYSE/NASDAQ) equities & running ML forecasts...'}
             </div>
           </div>
@@ -258,69 +308,87 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                   <th>Sector</th>
                   <th>Market Cap</th>
                   <th>Price</th>
-                  <th>30D Price Target</th>
-                  <th>Upside / Downside</th>
+                  <th>30D Target</th>
+                  <th>Upside</th>
+                  <th>Consensus</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredStocks.map((item) => (
-                  <tr key={item.ticker}>
-                    <td className="fw-bold text-primary">{item.ticker}</td>
-                    <td>{item.company}</td>
-                    <td>
-                      <span className="badge bg-black border border-secondary text-muted">
-                        {item.sector}
-                      </span>
-                    </td>
-                    <td className="text-muted">{formatMarketCap(item.market_cap, item.currency)}</td>
-                    <td className="fw-semibold">{formatPrice(item.price, item.currency)}</td>
-                    <td className="text-info fw-semibold">{formatPrice(item.price_target, item.currency)}</td>
-                    <td>
-                      <span className={`badge ${item.upside_downside >= 0 ? 'bg-success' : 'bg-danger'}`}>
-                        {item.upside_downside >= 0 ? '+' : ''}{item.upside_downside}%
-                      </span>
-                    </td>
-                    <td>
-                      <div className="d-flex gap-2">
-                        <button
-                          className="btn btn-sm btn-outline-primary"
-                          onClick={() => {
-                            onSelectTicker(item.ticker)
-                            window.scrollTo({ top: 0, behavior: 'smooth' })
-                          }}
-                        >
-                          Analyze
-                        </button>
-                        <button
-                          className={`btn btn-sm ${
-                            savedTickers[item.ticker] === 'saved'
-                              ? 'btn-success'
+                {filteredStocks.map((item) => {
+                  const cleanTickerSymbol = item.ticker.replace('.NR', '').replace('.KE', '')
+                  return (
+                    <tr key={item.ticker}>
+                      <td>
+                        <div className="d-flex align-items-center gap-2">
+                          <div
+                            className="rounded-circle bg-secondary bg-opacity-50 d-flex align-items-center justify-content-center text-light fw-bold small"
+                            style={{ width: '32px', height: '32px', fontSize: '11px', flexShrink: 0 }}
+                          >
+                            {cleanTickerSymbol.slice(0, 3)}
+                          </div>
+                          <span className="fw-bold text-primary">{item.ticker}</span>
+                        </div>
+                      </td>
+                      <td className="text-light">{item.company}</td>
+                      <td>
+                        <span className="badge bg-black border border-secondary text-muted">
+                          {item.sector}
+                        </span>
+                      </td>
+                      <td className="text-muted">{formatMarketCap(item.market_cap, item.currency)}</td>
+                      <td className="fw-semibold">{formatPrice(item.price, item.currency)}</td>
+                      <td className="text-info fw-semibold">{formatPrice(item.price_target, item.currency)}</td>
+                      <td>
+                        <span className={`badge ${item.upside_downside >= 0 ? 'bg-success' : 'bg-danger'}`}>
+                          {item.upside_downside >= 0 ? '+' : ''}{item.upside_downside}%
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge ${getConsensusBadgeClass(item.consensus)}`}>
+                          {item.consensus || 'Hold'}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="d-flex gap-2">
+                          <button
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => {
+                              onSelectTicker(item.ticker)
+                              window.scrollTo({ top: 0, behavior: 'smooth' })
+                            }}
+                          >
+                            Analyze
+                          </button>
+                          <button
+                            className={`btn btn-sm ${
+                              savedTickers[item.ticker] === 'saved'
+                                ? 'btn-success'
+                                : savedTickers[item.ticker] === 'exists'
+                                ? 'btn-secondary'
+                                : 'btn-outline-warning'
+                            }`}
+                            title="Save to Watchlist"
+                            disabled={savingTicker === item.ticker}
+                            onClick={() => handleSaveToWatchlist(item)}
+                          >
+                            {savingTicker === item.ticker
+                              ? '...'
+                              : savedTickers[item.ticker] === 'saved'
+                              ? '✓'
                               : savedTickers[item.ticker] === 'exists'
-                              ? 'btn-secondary'
-                              : 'btn-outline-warning'
-                          }`}
-                          title="Save to Watchlist"
-                          disabled={savingTicker === item.ticker}
-                          onClick={() => handleSaveToWatchlist(item)}
-                        >
-                          {savingTicker === item.ticker
-                            ? '...'
-                            : savedTickers[item.ticker] === 'saved'
-                            ? '✓'
-                            : savedTickers[item.ticker] === 'exists'
-                            ? '•'
-                            : '⭐'}
-                        </button>
-
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                              ? '•'
+                              : '⭐'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
                 {filteredStocks.length === 0 && (
                   <tr>
-                    <td colSpan="8" className="text-center text-muted py-4">
-                      No companies match your search or sector filter.
+                    <td colSpan="9" className="text-center text-muted py-4">
+                      No companies match your search, sector, or quick-filter selection.
                     </td>
                   </tr>
                 )}
