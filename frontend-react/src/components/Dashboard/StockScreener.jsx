@@ -105,7 +105,6 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
 
   const sectors = ['ALL', ...Array.from(new Set(stocks.map((s) => s.sector).filter(Boolean)))]
 
-  // Filter stocks by query, sector, and TradingView-style quick filter pills
   const filteredStocks = stocks.filter((item) => {
     const matchesQuery =
       item.ticker.toLowerCase().includes(searchQuery.toLowerCase()) ||
