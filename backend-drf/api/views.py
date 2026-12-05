@@ -458,7 +458,6 @@ class WatchlistDeleteAPIView(APIView):
 
 
 def resolve_company_name(raw_ticker):
-    """Resolves official company name from NSE registry, US registry, or yfinance."""
     clean_nse = raw_ticker.replace('.NR', '').replace('.KE', '').upper()
     if clean_nse in NSE_STOCKS:
         return NSE_STOCKS[clean_nse]["name"]
