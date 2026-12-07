@@ -5,6 +5,7 @@ import KenyanMMFs from './KenyanMMFs'
 import Watchlist from './Watchlist'
 import FxTickerBar from './FxTickerBar'
 import PortfolioAllocator from './PortfolioAllocator'
+import TradeBreakEvenCalculator from './TradeBreakEvenCalculator'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -300,6 +301,9 @@ const Dashboard = () => {
 
       {/* Core-Satellite Portfolio Allocator */}
       <PortfolioAllocator stockData={stockData} />
+
+      {/* NSE Net Trade & Dividend Break-Even Calculator */}
+      <TradeBreakEvenCalculator stockData={stockData} />
 
       {/* Global vs Local Gauge & Screener Table */}
       <StockScreener
