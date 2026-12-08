@@ -302,7 +302,6 @@ const Dashboard = () => {
       {/* Core-Satellite Portfolio Allocator */}
       <PortfolioAllocator stockData={stockData} />
 
-      {/* NSE Net Trade & Dividend Break-Even Calculator */}
       <TradeBreakEvenCalculator stockData={stockData} />
 
       {/* Global vs Local Gauge & Screener Table */}
