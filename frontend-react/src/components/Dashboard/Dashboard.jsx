@@ -7,6 +7,8 @@ import FxTickerBar from './FxTickerBar'
 import PortfolioAllocator from './PortfolioAllocator'
 import TradeBreakEvenCalculator from './TradeBreakEvenCalculator'
 import MmfEquityComparator from './MmfEquityComparator'
+import HoldingsTracker from './HoldingsTracker'
+import DividendCalendar from './DividendCalendar'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -39,14 +41,19 @@ const Dashboard = () => {
   const [watchlistRefresh, setWatchlistRefresh] = useState(0)
   const [saveStatus, setSaveStatus] = useState('')
 
-  const fetchStockData = async (targetTicker) => {
-    const symbolToFetch = targetTicker || ticker
+  const fetchStockData = async (targetTicker, shouldScroll = false) => {
+    const symbolToFetch = (targetTicker || ticker).trim().toUpperCase()
+    setTicker(symbolToFetch)
     setLoading(true)
     setError('')
 
+    if (shouldScroll) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+
     try {
       const response = await axiosInstance.post('/predict/', {
-        ticker: symbolToFetch.trim().toUpperCase(),
+        ticker: symbolToFetch,
       })
       setStockData(response.data)
       setTicker(response.data.ticker)
@@ -85,7 +92,7 @@ const Dashboard = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
-    fetchStockData(ticker)
+    fetchStockData(ticker, false)
   }
 
   const saveCurrentToWatchlist = async () => {
@@ -185,7 +192,7 @@ const Dashboard = () => {
 
       {/* User Watchlist Strip */}
       <Watchlist
-        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)}
+        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
         activeTicker={stockData?.ticker}
         refreshTrigger={watchlistRefresh}
       />
@@ -309,9 +316,18 @@ const Dashboard = () => {
       {/* MMF vs. Equity 30-Day Opportunity-Cost Comparator */}
       <MmfEquityComparator stockData={stockData} />
 
+      {/* Persistent Portfolio & Holdings Tracker */}
+      <HoldingsTracker
+        stockData={stockData}
+        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
+      />
+
+      {/* Kenyan Dividend & Book-Closure Calendar */}
+      <DividendCalendar onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)} />
+
       {/* Global vs Local Gauge & Screener Table */}
       <StockScreener
-        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker)}
+        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
         onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)}
       />
 

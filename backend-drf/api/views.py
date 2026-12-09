@@ -12,6 +12,11 @@ from rest_framework import generics, permissions
 from .models import Watchlist
 from .serializers import WatchlistSerializer
 
+from rest_framework import viewsets
+from .models import Holding
+from .serializers import HoldingSerializer
+
+
 # Full Registry of Nairobi Securities Exchange (NSE) Listed Companies (in KES)
 NSE_STOCKS = {
     # Telecommunications & Technology
@@ -489,3 +494,14 @@ class FXRateAPIView(APIView):
         except Exception as e:
             print(f"FX Fetch Error: {e}")
         return Response({'currency_pair': 'USD/KES', 'rate': 130.0, 'change_percent': 0.0})
+
+
+class HoldingViewSet(viewsets.ModelViewSet):
+    serializer_class = HoldingSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Holding.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)

@@ -1,6 +1,10 @@
 from django.urls import path
 from accounts import views as UserViews
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+from .views import HoldingViewSet
+
 from .views import (
     StockPredictionAPIView, 
     StockScreenerAPIView, 
@@ -9,6 +13,9 @@ from .views import (
     WatchlistDeleteAPIView,
     FXRateAPIView,
 )
+
+router = DefaultRouter()
+router.register(r'holdings', HoldingViewSet, basename='holding')
 
 urlpatterns = [
     path('register/', UserViews.RegisterView.as_view()),
@@ -20,4 +27,8 @@ urlpatterns = [
     path('watchlist/', WatchlistListCreateAPIView.as_view(), name='watchlist_list_create'),
     path('watchlist/<str:symbol>/', WatchlistDeleteAPIView.as_view(), name='watchlist_delete'),
     path('fx-rate/', FXRateAPIView.as_view(), name='fx-rate'),
+    path('', include(router.urls)),
+
 ]
+
+
