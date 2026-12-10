@@ -25,14 +25,12 @@ const Login = () => {
 
         try {
             const response = await axios.post('http://127.0.0.1:8000/api/v1/token/', userData);
-            // Save tokens to localStorage for future authenticated requests
             localStorage.setItem('accessToken', response.data.access);
             localStorage.setItem('refreshToken', response.data.refresh);
             console.log('Login successful:', response.data);
             setIsLoggedIn(true)
             navigate('/dashboard')
             
-            // TODO: Redirect user to dashboard/home page here
         } catch (error) {
             console.error('Login error:', error.response?.data || error.message);
             setErrorMsg('Invalid username or password. Please try again.');

@@ -80,7 +80,7 @@ const NSE_DIVIDEND_EVENTS = [
   },
 ]
 
-const WHT_RATE = 0.05 // 5% resident WHT for NSE-listed dividends
+const WHT_RATE = 0.05 //
 
 const DividendCalendar = ({ onSelectTicker }) => {
   const [sectorFilter, setSectorFilter] = useState('ALL')
