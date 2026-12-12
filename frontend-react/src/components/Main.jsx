@@ -264,7 +264,6 @@ const Main = () => {
                 })}
               </div>
 
-              {/* Mini Chart.js Trajectory */}
               <div
                 className="bg-light rounded-3 p-3 border mb-3"
                 style={{ height: '165px' }}
