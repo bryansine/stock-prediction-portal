@@ -1,17 +1,54 @@
-body{
-    background-color: #212529 ;
+body {
+  background-color: #212529;
 }
 
-.bg-light-dark{
-    background-color: #2B3035;
+.bg-light-dark {
+  background-color: #2B3035;
 }
 
-#root{
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-.container{
-    flex: 1;
+.container {
+  flex: 1;
+}
+
+/* Smooth Horizontal Market Ticker Ribbon */
+.ticker-marquee-wrapper {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+}
+
+.ticker-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: tickerScroll 24s linear infinite !important;
+}
+
+.ticker-marquee-wrapper:hover .ticker-marquee-track {
+  animation-play-state: paused !important;
+}
+
+.ticker-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: 2.5rem;
+  flex-shrink: 0;
+}
+
+@keyframes tickerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }

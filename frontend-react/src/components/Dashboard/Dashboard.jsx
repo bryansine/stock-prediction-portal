@@ -43,6 +43,8 @@ const Dashboard = () => {
 
   const fetchStockData = async (targetTicker, shouldScroll = false) => {
     const symbolToFetch = (targetTicker || ticker).trim().toUpperCase()
+    if (!symbolToFetch) return
+
     setTicker(symbolToFetch)
     setLoading(true)
     setError('')
@@ -56,10 +58,12 @@ const Dashboard = () => {
         ticker: symbolToFetch,
       })
       setStockData(response.data)
-      setTicker(response.data.ticker)
+      setTicker(response.data.ticker || symbolToFetch)
     } catch (err) {
       console.error(err)
-      setError(err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.')
+      setError(
+        err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.'
+      )
     } finally {
       setLoading(false)
     }
@@ -73,14 +77,16 @@ const Dashboard = () => {
       .then((response) => {
         if (!ignore) {
           setStockData(response.data)
-          setTicker(response.data.ticker)
+          setTicker(response.data.ticker || 'SCOM.NR')
           setLoading(false)
         }
       })
       .catch((err) => {
         if (!ignore) {
           console.error(err)
-          setError(err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.')
+          setError(
+            err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.'
+          )
           setLoading(false)
         }
       })
@@ -108,14 +114,19 @@ const Dashboard = () => {
       setSaveStatus('saved')
       setTimeout(() => setSaveStatus(''), 2000)
     } catch (err) {
+      console.error(err)
       setSaveStatus('exists')
       setTimeout(() => setSaveStatus(''), 2000)
     }
   }
 
   const formatCurrency = (amount, currency) => {
-    if (amount === undefined || amount === null) return ''
-    return currency === 'KES' ? `KES ${amount}` : `$${amount}`
+    if (amount === undefined || amount === null || Number.isNaN(Number(amount))) return ''
+    const formatted = Number(amount).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+    return currency === 'KES' ? `KES ${formatted}` : `$${formatted}`
   }
 
   const chartData = stockData
@@ -165,6 +176,7 @@ const Dashboard = () => {
 
   const chartOptions = {
     responsive: true,
+    maintainAspectRatio: false,
     plugins: {
       legend: { position: 'top', labels: { color: '#ffffff' } },
       title: {
@@ -175,16 +187,25 @@ const Dashboard = () => {
       },
     },
     scales: {
-      x: { ticks: { color: '#adb5bd', maxTicksLimit: 12 }, grid: { color: 'rgba(255, 255, 255, 0.1)' } },
-      y: { ticks: { color: '#adb5bd' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } },
+      x: {
+        ticks: { color: '#adb5bd', maxTicksLimit: 12 },
+        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+      },
+      y: {
+        ticks: { color: '#adb5bd' },
+        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+      },
     },
   }
 
+  const upsideValue = Number(stockData?.upside_downside ?? 0)
+  const consensusText = stockData?.consensus || 'Hold'
+
   return (
     <div className="container py-5 text-light">
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <h2 className="fw-bold m-0">Stock Prediction Dashboard</h2>
-        <span className="badge bg-secondary">NSE Kenya, Global Stocks & Kenyan MMFs</span>
+        <span className="badge bg-secondary">NSE Kenya, Global Stocks &amp; Kenyan MMFs</span>
       </div>
 
       {/* Live FX Rate & Converter Bar */}
@@ -269,9 +290,9 @@ const Dashboard = () => {
           <div className="col-md-3 mb-3">
             <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
               <h6 className="text-muted text-uppercase small">Expected Upside</h6>
-              <h3 className={`fw-bold mb-0 ${stockData.upside_downside >= 0 ? 'text-success' : 'text-danger'}`}>
-                {stockData.upside_downside >= 0 ? '+' : ''}
-                {stockData.upside_downside}%
+              <h3 className={`fw-bold mb-0 ${upsideValue >= 0 ? 'text-success' : 'text-danger'}`}>
+                {upsideValue >= 0 ? '+' : ''}
+                {upsideValue}%
               </h3>
             </div>
           </div>
@@ -280,14 +301,14 @@ const Dashboard = () => {
               <h6 className="text-muted text-uppercase small">Consensus Signal</h6>
               <h3
                 className={`fw-bold mb-0 ${
-                  stockData.consensus.includes('Buy')
+                  consensusText.includes('Buy')
                     ? 'text-success'
-                    : stockData.consensus.includes('Sell')
+                    : consensusText.includes('Sell')
                     ? 'text-danger'
                     : 'text-warning'
                 }`}
               >
-                {stockData.consensus}
+                {consensusText}
               </h3>
             </div>
           </div>
@@ -298,7 +319,7 @@ const Dashboard = () => {
       {stockData && (
         <div className="card bg-dark border-secondary p-4 shadow mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h4 className="text-primary m-0">{stockData.ticker} Analysis & Forecast</h4>
+            <h4 className="text-primary m-0">{stockData.ticker} Analysis &amp; Forecast</h4>
             <span className="badge bg-success">ML Model Active</span>
           </div>
           <div style={{ height: '450px' }}>

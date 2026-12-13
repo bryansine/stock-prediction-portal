@@ -23,6 +23,10 @@ const TICKER_STRIP = [
   { symbol: 'NSE-20', label: 'Benchmark Index', value: '2,048.60', change: '-0.42%', positive: false },
 ]
 
+// Double once per half so the loop stays seamless even on wide desktop monitors
+const HALF_TRACK = [...TICKER_STRIP, ...TICKER_STRIP]
+const FULL_MARQUEE_ITEMS = [...HALF_TRACK, ...HALF_TRACK]
+
 const PREVIEW_TICKERS = [
   {
     symbol: 'SCOM.NR',
@@ -155,26 +159,60 @@ const Main = () => {
 
   return (
     <div className="bg-light text-dark min-vh-100 pb-5">
-      {/* Top Market & MMF Ticker Ribbon (Yahoo / Kuza style) */}
-      <div className="bg-white border-bottom py-2">
-        <div className="container">
-          <div className="d-flex flex-nowrap overflow-auto gap-4 py-1 align-items-center">
-            {TICKER_STRIP.map((item) => (
-              <div key={item.symbol} className="d-flex align-items-center gap-2 text-nowrap">
-                <span className="fw-bold small text-dark">{item.symbol}</span>
-                <span className="small text-secondary">{item.value}</span>
-                <span
-                  className={`badge rounded-pill ${
-                    item.positive
-                      ? 'bg-success-subtle text-success'
-                      : 'bg-danger-subtle text-danger'
-                  }`}
-                >
-                  {item.change}
-                </span>
-              </div>
-            ))}
-          </div>
+      {/* Self-contained ticker animation styles */}
+      <style>{`
+        .spp-ticker-bar {
+          width: 100%;
+          overflow: hidden;
+          position: relative;
+        }
+        .spp-ticker-track {
+          display: flex;
+          flex-wrap: nowrap;
+          align-items: center;
+          width: max-content;
+          animation: sppMarqueeSlide 28s linear infinite;
+          will-change: transform;
+        }
+        .spp-ticker-bar:hover .spp-ticker-track {
+          animation-play-state: paused;
+        }
+        .spp-ticker-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          margin-right: 2.5rem;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+        @keyframes sppMarqueeSlide {
+          0% {
+            transform: translate3d(0, 0, 0);
+          }
+          100% {
+            transform: translate3d(-50%, 0, 0);
+          }
+        }
+      `}</style>
+
+      {/* Moving Horizontal Market & MMF Ticker Ribbon (Delete this block if you want it removed) */}
+      <div className="bg-white border-bottom py-2 spp-ticker-bar">
+        <div className="spp-ticker-track py-1">
+          {FULL_MARQUEE_ITEMS.map((item, idx) => (
+            <div key={`${item.symbol}-${idx}`} className="spp-ticker-item">
+              <span className="fw-bold small text-dark">{item.symbol}</span>
+              <span className="small text-secondary">{item.value}</span>
+              <span
+                className={`badge rounded-pill ${
+                  item.positive
+                    ? 'bg-success-subtle text-success'
+                    : 'bg-danger-subtle text-danger'
+                }`}
+              >
+                {item.change}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -264,10 +302,8 @@ const Main = () => {
                 })}
               </div>
 
-              <div
-                className="bg-light rounded-3 p-3 border mb-3"
-                style={{ height: '165px' }}
-              >
+              {/* Mini Chart.js Trajectory */}
+              <div className="bg-light rounded-3 p-3 border mb-3" style={{ height: '165px' }}>
                 <Line data={miniChartData} options={miniChartOptions} />
               </div>
 
