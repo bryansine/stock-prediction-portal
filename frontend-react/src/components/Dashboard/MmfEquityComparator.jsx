@@ -1,27 +1,72 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import axiosInstance from '../../axiosInstance'
 
-const BENCHMARK_MMFS = [
-  { id: 'faulu-kes', name: 'Faulu Money Market Fund (KES)', grossYield: 10.99, currency: 'KES' },
-  { id: 'lofty-kes', name: 'Lofty-Corban MMF (KES)', grossYield: 10.75, currency: 'KES' },
-  { id: 'genafrica-kes', name: 'GenAfrica MMF (KES)', grossYield: 10.58, currency: 'KES' },
-  { id: 'etica-kes', name: 'Etica Capital MMF (KES)', grossYield: 10.33, currency: 'KES' },
-  { id: 'etica-usd', name: 'Etica Capital USD MMF', grossYield: 6.44, currency: 'USD' },
+const FALLBACK_MMFS = [
+  { id: 'genafrica-kes', name: 'GenAfrica MMF', grossYield: 11.50, currency: 'KES' },
+  { id: 'cytonn-kes', name: 'Cytonn MMF', grossYield: 11.00, currency: 'KES' },
+  { id: 'faulu-kes', name: 'Faulu MMF', grossYield: 10.90, currency: 'KES' },
+  { id: 'etica-kes', name: 'Etica MMF', grossYield: 10.40, currency: 'KES' },
+  { id: 'etica-usd', name: 'Etica USD MMF', grossYield: 6.44, currency: 'USD' },
 ]
+
+const normalizeMmfList = (rawData) => {
+  const list = Array.isArray(rawData)
+    ? rawData
+    : Array.isArray(rawData?.results)
+    ? rawData.results
+    : Array.isArray(rawData?.mmfs)
+    ? rawData.mmfs
+    : []
+
+  return list
+    .map((item, idx) => {
+      const name = item.name || item.fund_name || `MMF ${idx + 1}`
+      const currency = (item.currency || 'KES').toUpperCase()
+      const grossYield = Number(
+        item.gross_yield ?? item.grossYield ?? item.yield_rate ?? item.annual_yield ?? 0
+      )
+      const id =
+        item.id ||
+        item.slug ||
+        `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${currency.toLowerCase()}`
+
+      return { id, name, grossYield, currency }
+    })
+    .filter((item) => item.grossYield > 0)
+}
 
 const MmfEquityComparator = ({ stockData }) => {
   const [capital, setCapital] = useState(50000)
-  const [selectedMmfId, setSelectedMmfId] = useState('genafrica-kes')
+  const [mmfList, setMmfList] = useState(FALLBACK_MMFS)
+  const [selectedMmfId, setSelectedMmfId] = useState('')
+
+  useEffect(() => {
+    axiosInstance
+      .get('/mmfs/')
+      .then((res) => {
+        const normalized = normalizeMmfList(res.data)
+        if (normalized.length > 0) {
+          setMmfList(normalized)
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to sync MMF rates for comparator:', err)
+      })
+  }, [])
 
   if (!stockData) return null
 
-  const isNSE = stockData.currency === 'KES'
+  const activeCurrency = (stockData.currency || 'KES').toUpperCase()
+  const isNSE = activeCurrency === 'KES'
   const currentPrice = Number(stockData.current_price) || 0
   const targetPrice = Number(stockData.price_target_30d) || currentPrice
 
-  // Filter MMFs matching the active stock currency (fallback to KES list)
-  const availableMmfs = BENCHMARK_MMFS.filter((m) => m.currency === stockData.currency)
+  // Filter MMFs matching the active stock currency (fallback to full list if none match)
+  const currencyMatchedMmfs = mmfList.filter((m) => m.currency === activeCurrency)
+  const availableMmfs = currencyMatchedMmfs.length > 0 ? currencyMatchedMmfs : mmfList
+
   const activeMmf =
-    availableMmfs.find((m) => m.id === selectedMmfId) || availableMmfs[0] || BENCHMARK_MMFS[0]
+    availableMmfs.find((m) => String(m.id) === String(selectedMmfId)) || availableMmfs[0]
 
   // 1. Equity 30-Day Net Return Math (after entry/exit fees)
   const statutoryRate = isNSE ? 0.0034 : 0.0
@@ -76,7 +121,7 @@ const MmfEquityComparator = ({ stockData }) => {
       <div className="row g-3 bg-black bg-opacity-25 p-3 rounded mb-3 border border-secondary">
         <div className="col-md-5">
           <label className="form-label small text-muted mb-1">
-            Capital to Compare ({stockData.currency})
+            Capital to Compare ({activeCurrency})
           </label>
           <input
             type="number"
@@ -90,7 +135,7 @@ const MmfEquityComparator = ({ stockData }) => {
 
         <div className="col-md-7">
           <label className="form-label small text-muted mb-1">
-            Benchmark CMA-Licensed Money Market Fund ({stockData.currency})
+            Benchmark CMA-Licensed Money Market Fund ({activeCurrency})
           </label>
           <select
             className="form-select bg-secondary text-light border-0"
@@ -121,12 +166,20 @@ const MmfEquityComparator = ({ stockData }) => {
               <span className="fw-bold text-white">📈 {stockData.ticker} (30D ML Forecast)</span>
               <span className="badge bg-secondary">Higher Risk • T+3 Settlement</span>
             </div>
-            <h3 className={`fw-bold mb-1 ${equityWins ? 'text-white' : equityNetProfit >= 0 ? 'text-success' : 'text-danger'}`}>
+            <h3
+              className={`fw-bold mb-1 ${
+                equityWins ? 'text-white' : equityNetProfit >= 0 ? 'text-success' : 'text-danger'
+              }`}
+            >
               {equityNetProfit >= 0 ? '+' : ''}
               {formatMoney(equityNetProfit)}
             </h3>
             <div className="small text-white-50">
-              30-Day Net ROI: <strong className="text-white">{equityNetRoiPct >= 0 ? '+' : ''}{equityNetRoiPct.toFixed(2)}%</strong>{' '}
+              30-Day Net ROI:{' '}
+              <strong className="text-white">
+                {equityNetRoiPct >= 0 ? '+' : ''}
+                {equityNetRoiPct.toFixed(2)}%
+              </strong>{' '}
               (after {formatMoney(entryFees + exitFees)} round-trip fees)
             </div>
           </div>
@@ -147,8 +200,9 @@ const MmfEquityComparator = ({ stockData }) => {
             </div>
             <h3 className="fw-bold text-white mb-1">+{formatMoney(mmf30DayNetProfit)}</h3>
             <div className="small text-white-50">
-              30-Day Net ROI: <strong className="text-white">+{mmf30DayNetRoiPct.toFixed(2)}%</strong>{' '}
-              ({mmfNetAnnualPct.toFixed(2)}% net annual yield after 15% WHT)
+              30-Day Net ROI:{' '}
+              <strong className="text-white">+{mmf30DayNetRoiPct.toFixed(2)}%</strong> (
+              {mmfNetAnnualPct.toFixed(2)}% net annual yield after 15% WHT)
             </div>
           </div>
         </div>

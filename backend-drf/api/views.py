@@ -287,14 +287,19 @@ def analyze_dataframe(df, ticker, currency="USD"):
     last_date = pd.to_datetime(df['Date'].iloc[-1])
     future_dates = pd.bdate_range(start=last_date + timedelta(days=1), periods=future_days)
 
-    df = df.fillna(0)
     historical_dates = pd.to_datetime(df['Date']).dt.strftime('%Y-%m-%d').tolist()
     predicted_dates = future_dates.strftime('%Y-%m-%d').tolist()
 
+    def to_clean_series(series):
+        return [
+            round(float(val), 2) if pd.notna(val) else None
+            for val in series
+        ]
+
     all_dates = historical_dates + predicted_dates
-    padded_close = df['Close'].round(2).tolist() + [None] * future_days
-    padded_ma100 = df['MA100'].round(2).tolist() + [None] * future_days
-    padded_ma200 = df['MA200'].round(2).tolist() + [None] * future_days
+    padded_close = to_clean_series(df['Close']) + [None] * future_days
+    padded_ma100 = to_clean_series(df['MA100']) + [None] * future_days
+    padded_ma200 = to_clean_series(df['MA200']) + [None] * future_days
 
     last_actual_price = round(float(df['Close'].iloc[-1]), 2)
     padded_preds = [None] * (len(df) - 1) + [last_actual_price] + [round(float(p), 2) for p in future_preds]

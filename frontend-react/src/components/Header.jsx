@@ -40,22 +40,17 @@ const Header = () => {
               `nav-link small fw-semibold px-2 ${isActive ? 'text-success' : 'text-secondary'}`
             }
           >
-            Analytics Dashboard
+            Dashboard
           </NavLink>
 
           {isLoggedIn ? (
-            <div className="d-flex align-items-center gap-2 ms-2">
-              <Link to="/dashboard" className="btn btn-sm btn-success fw-semibold px-3">
-                Dashboard
-              </Link>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-danger fw-semibold px-3"
-                onClick={handleLogout}
-              >
-                Logout
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger fw-semibold px-3 ms-2"
+              onClick={handleLogout}
+            >
+              Logout
+            </button>
           ) : (
             <div className="d-flex align-items-center gap-2 ms-2">
               <Link to="/login" className="btn btn-sm btn-outline-dark fw-semibold px-3">
