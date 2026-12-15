@@ -15,6 +15,7 @@ from .serializers import WatchlistSerializer
 from rest_framework import viewsets
 from .models import Holding
 from .serializers import HoldingSerializer
+from django.core.cache import cache
 
 
 # Full Registry of Nairobi Securities Exchange (NSE) Listed Companies (in KES)
@@ -180,6 +181,9 @@ KENYAN_USD_MMFS = [
 ]
 
 
+from django.core.cache import cache
+
+
 def generate_nse_fallback_df(ticker_clean):
     """Generates a realistic 1-year historical series with distinct trend & cycle behavior per NSE ticker."""
     meta = NSE_STOCKS.get(ticker_clean, {"name": ticker_clean, "base_price": 50.0, "market_cap": 50000000000, "drift": 0.01})
@@ -238,20 +242,22 @@ def quick_forecast_metrics(close_series):
     """Fast 30-day LinearRegression target & upside calculator for screener tables, including moving averages for consensus."""
     clean_close = close_series.dropna().values
     current_price = float(clean_close[-1])
-    
+
     # Calculate rolling MAs for consensus signal
     series_s = pd.Series(clean_close)
     ma_100 = float(series_s.rolling(window=100).mean().iloc[-1]) if len(series_s) >= 100 else current_price
     ma_200 = float(series_s.rolling(window=200).mean().iloc[-1]) if len(series_s) >= 200 else current_price
-    if pd.isna(ma_100): ma_100 = current_price
-    if pd.isna(ma_200): ma_200 = current_price
+    if pd.isna(ma_100):
+        ma_100 = current_price
+    if pd.isna(ma_200):
+        ma_200 = current_price
 
     X = np.arange(len(clean_close)).reshape(-1, 1)
     model = LinearRegression()
     model.fit(X, clean_close)
     target_price = float(model.predict(np.array([[len(clean_close) + 29]]))[0])
     upside = ((target_price - current_price) / current_price) * 100
-    
+
     consensus = compute_consensus_signal(current_price, ma_100, ma_200, upside)
     return round(current_price, 2), round(target_price, 2), round(upside, 2), consensus
 
@@ -330,6 +336,12 @@ class StockPredictionAPIView(APIView):
         clean_nse = raw_ticker.replace('.NR', '').replace('.KE', '')
         is_nse = raw_ticker.endswith(('.NR', '.KE')) or clean_nse in NSE_STOCKS
         currency = "KES" if is_nse else "USD"
+        display_ticker = f"{clean_nse}.NR" if is_nse else raw_ticker
+        cache_key = f"stock_predict:{display_ticker}:{currency}"
+
+        cached_payload = cache.get(cache_key)
+        if cached_payload is not None:
+            return Response(cached_payload, status=status.HTTP_200_OK)
 
         try:
             df = pd.DataFrame()
@@ -342,7 +354,6 @@ class StockPredictionAPIView(APIView):
                         break
                 if df.empty:
                     df = generate_nse_fallback_df(clean_nse)
-                display_ticker = f"{clean_nse}.NR"
             else:
                 stock = yf.Ticker(raw_ticker)
                 df = stock.history(period="1y")
@@ -352,9 +363,9 @@ class StockPredictionAPIView(APIView):
                         status=status.HTTP_400_BAD_REQUEST
                     )
                 df.reset_index(inplace=True)
-                display_ticker = raw_ticker
 
             data = analyze_dataframe(df, display_ticker, currency=currency)
+            cache.set(cache_key, data, timeout=900)
             return Response(data, status=status.HTTP_200_OK)
 
         except Exception as e:
@@ -369,6 +380,12 @@ class StockScreenerAPIView(APIView):
 
     def get(self, request):
         market = request.query_params.get('market', 'US').upper()
+        cache_key = f"stock_screener:{market}"
+
+        cached_payload = cache.get(cache_key)
+        if cached_payload is not None:
+            return Response(cached_payload, status=status.HTTP_200_OK)
+
         screener_data = []
 
         if market == 'NSE':
@@ -418,13 +435,15 @@ class StockScreenerAPIView(APIView):
             sum(item["upside_downside"] for item in screener_data) / len(screener_data), 2
         ) if screener_data else 0.0
 
-        return Response({
+        payload = {
             "market": market,
             "currency": "KES" if market == "NSE" else "USD",
             "total_companies": len(screener_data),
             "average_upside": avg_upside,
             "stocks": screener_data,
-        }, status=status.HTTP_200_OK)
+        }
+        cache.set(cache_key, payload, timeout=900)
+        return Response(payload, status=status.HTTP_200_OK)
 
 
 class KenyanMMFListAPIView(APIView):
@@ -484,6 +503,11 @@ class FXRateAPIView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        cache_key = "fx_rate:USD_KES"
+        cached_fx = cache.get(cache_key)
+        if cached_fx is not None:
+            return Response(cached_fx, status=status.HTTP_200_OK)
+
         try:
             ticker = yf.Ticker('KES=X')
             hist = ticker.history(period='2d')
@@ -491,11 +515,13 @@ class FXRateAPIView(APIView):
                 current_rate = float(hist['Close'].iloc[-1])
                 prev_rate = float(hist['Close'].iloc[-2]) if len(hist) > 1 else current_rate
                 change = float(((current_rate - prev_rate) / prev_rate) * 100)
-                return Response({
+                payload = {
                     'currency_pair': 'USD/KES',
                     'rate': round(current_rate, 2),
-                    'change_percent': round(change, 2)
-                })
+                    'change_percent': round(change, 2),
+                }
+                cache.set(cache_key, payload, timeout=600)
+                return Response(payload)
         except Exception as e:
             print(f"FX Fetch Error: {e}")
         return Response({'currency_pair': 'USD/KES', 'rate': 130.0, 'change_percent': 0.0})

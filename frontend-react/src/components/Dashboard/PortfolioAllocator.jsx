@@ -26,7 +26,7 @@ const PortfolioAllocator = ({ stockData }) => {
     <div className="card bg-dark border-secondary p-4 shadow mb-4">
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-3">
         <div>
-          <h4 className="fw-bold text-light m-0">💼 Core-Satellite Portfolio Allocator</h4>
+          <h4 className="fw-bold text-light m-0">Core-Satellite Portfolio Allocator</h4>
           <small className="text-muted">
             Allocate capital across guaranteed Kenyan MMFs (Core) and high-upside Equities (Satellite)
           </small>

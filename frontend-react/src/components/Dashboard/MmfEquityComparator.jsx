@@ -195,7 +195,7 @@ const MmfEquityComparator = ({ stockData }) => {
             }`}
           >
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <span className="fw-bold text-white">🏦 {activeMmf.name}</span>
+              <span className="fw-bold text-white"> {activeMmf.name}</span>
               <span className="badge bg-secondary">Capital Preserved • T+1 Liquidity</span>
             </div>
             <h3 className="fw-bold text-white mb-1">+{formatMoney(mmf30DayNetProfit)}</h3>

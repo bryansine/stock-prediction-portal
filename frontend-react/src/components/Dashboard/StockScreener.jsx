@@ -58,7 +58,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
       setMarketStats((prev) => ({
         ...prev,
         [targetMarket]: res.data.average_upside ?? prev[targetMarket],
-      }))
+      })) 
     } catch (err) {
       console.error(`Error fetching ${targetMarket} stocks:`, err)
     } finally {

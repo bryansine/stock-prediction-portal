@@ -145,7 +145,7 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         <div>
           <h4 className="fw-bold text-light m-0">💼 Persistent Portfolio & Holdings Tracker</h4>
           <small className="text-muted">
-            Log real or paper positions in Django and compare live mark-to-market P/L against your active forecast
+            Log real or paper positions and compare live mark-to-market P/L against your active forecast
           </small>
         </div>
         <div className="d-flex flex-wrap gap-2">

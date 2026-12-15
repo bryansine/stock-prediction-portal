@@ -33,6 +33,17 @@ ChartJS.register(
   Filler
 )
 
+const SECTION_LINKS = [
+  { id: 'section-chart', label: '📈 Forecast Chart' },
+  { id: 'section-allocator', label: '🧩 Portfolio Allocator' },
+  { id: 'section-breakeven', label: '🧮 Break-Even Calc' },
+  { id: 'section-comparator', label: '⚖️ MMF vs. Equity' },
+  { id: 'section-holdings', label: '💼 Holdings' },
+  { id: 'section-dividends', label: '📅 Dividends' },
+  { id: 'section-screener', label: '🔎 Screener' },
+  { id: 'section-mmfs', label: '🏦 Kenyan MMFs' },
+]
+
 const Dashboard = () => {
   const [ticker, setTicker] = useState('SCOM.NR')
   const [stockData, setStockData] = useState(null)
@@ -40,6 +51,7 @@ const Dashboard = () => {
   const [error, setError] = useState('')
   const [watchlistRefresh, setWatchlistRefresh] = useState(0)
   const [saveStatus, setSaveStatus] = useState('')
+  const [activeSection, setActiveSection] = useState('section-chart')
 
   const fetchStockData = async (targetTicker, shouldScroll = false) => {
     const symbolToFetch = (targetTicker || ticker).trim().toUpperCase()
@@ -117,6 +129,14 @@ const Dashboard = () => {
       console.error(err)
       setSaveStatus('exists')
       setTimeout(() => setSaveStatus(''), 2000)
+    }
+  }
+
+  const handleJumpToSection = (sectionId) => {
+    setActiveSection(sectionId)
+    const targetEl = document.getElementById(sectionId)
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
 
@@ -203,9 +223,29 @@ const Dashboard = () => {
 
   return (
     <div className="container py-5 text-light">
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <h2 className="fw-bold m-0">Stock Prediction Dashboard</h2>
         <span className="badge bg-secondary">NSE Kenya, Global Stocks &amp; Kenyan MMFs</span>
+      </div>
+
+      {/* Quick-Jump Section Navigation */}
+      <div
+        className="d-flex flex-nowrap overflow-auto gap-2 pb-2 mb-4"
+        role="navigation"
+        aria-label="Dashboard sections"
+      >
+        {SECTION_LINKS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`btn btn-sm flex-shrink-0 ${
+              activeSection === item.id ? 'btn-primary' : 'btn-outline-secondary text-light'
+            }`}
+            onClick={() => handleJumpToSection(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
 
       {/* Live FX Rate & Converter Bar */}
@@ -317,7 +357,7 @@ const Dashboard = () => {
 
       {/* Chart Display Section */}
       {stockData && (
-        <div className="card bg-dark border-secondary p-4 shadow mb-5">
+        <div id="section-chart" className="card bg-dark border-secondary p-4 shadow mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h4 className="text-primary m-0">{stockData.ticker} Analysis &amp; Forecast</h4>
             <span className="badge bg-success">ML Model Active</span>
@@ -329,31 +369,45 @@ const Dashboard = () => {
       )}
 
       {/* Core-Satellite Portfolio Allocator */}
-      <PortfolioAllocator stockData={stockData} />
+      <div id="section-allocator">
+        <PortfolioAllocator stockData={stockData} />
+      </div>
 
       {/* NSE Net Trade & Dividend Break-Even Calculator */}
-      <TradeBreakEvenCalculator stockData={stockData} />
+      <div id="section-breakeven">
+        <TradeBreakEvenCalculator stockData={stockData} />
+      </div>
 
       {/* MMF vs. Equity 30-Day Opportunity-Cost Comparator */}
-      <MmfEquityComparator stockData={stockData} />
+      <div id="section-comparator">
+        <MmfEquityComparator stockData={stockData} />
+      </div>
 
       {/* Persistent Portfolio & Holdings Tracker */}
-      <HoldingsTracker
-        stockData={stockData}
-        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
-      />
+      <div id="section-holdings">
+        <HoldingsTracker
+          stockData={stockData}
+          onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
+        />
+      </div>
 
       {/* Kenyan Dividend & Book-Closure Calendar */}
-      <DividendCalendar onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)} />
+      <div id="section-dividends">
+        <DividendCalendar onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)} />
+      </div>
 
       {/* Global vs Local Gauge & Screener Table */}
-      <StockScreener
-        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
-        onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)}
-      />
+      <div id="section-screener">
+        <StockScreener
+          onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
+          onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)}
+        />
+      </div>
 
       {/* All Kenyan Money Market Funds (KES & USD) */}
-      <KenyanMMFs onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)} />
+      <div id="section-mmfs">
+        <KenyanMMFs onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)} />
+      </div>
     </div>
   )
 }
