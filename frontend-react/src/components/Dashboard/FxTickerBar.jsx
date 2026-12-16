@@ -86,17 +86,20 @@ const FxTickerBar = () => {
 
   return (
     <div
-      className="card border-secondary shadow-sm mb-4 text-light"
-      style={{ backgroundColor: '#1f1d1c', borderRadius: '14px' }}
+      className="card bg-white border-0 shadow-sm mb-4 text-dark"
+      style={{ borderRadius: '16px' }}
     >
       {/* Header Row */}
       <div className="d-flex justify-content-between align-items-center px-4 pt-3 pb-3">
         <div className="d-flex align-items-center gap-2">
-          <span className="fw-semibold fs-5 text-light">Forex calculator</span>
+          <span className="fw-bold fs-5 text-dark">Forex calculator</span>
           {!loading && (
             <span
-              className="small fw-semibold"
-              style={{ color: fxData.change_percent >= 0 ? '#22c55e' : '#ef4444' }}
+              className={`badge rounded-pill ${
+                fxData.change_percent >= 0
+                  ? 'bg-success-subtle text-success'
+                  : 'bg-danger-subtle text-danger'
+              }`}
             >
               {fxData.change_percent >= 0 ? '+' : ''}
               {Number(fxData.change_percent || 0).toFixed(2)}%
@@ -119,15 +122,15 @@ const FxTickerBar = () => {
       <div
         className="px-4 py-3"
         style={{
-          borderTop: '1px dashed rgba(255,255,255,0.18)',
-          borderBottom: '1px dashed rgba(255,255,255,0.18)',
+          borderTop: '1px dashed rgba(15, 23, 42, 0.14)',
+          borderBottom: '1px dashed rgba(15, 23, 42, 0.14)',
         }}
       >
         <div className="row align-items-center g-3">
           <div className="col-5 d-flex align-items-center gap-3">
             {isUsdBase ? <UsFlagIcon /> : <KenyaFlagIcon />}
             <div>
-              <div className="fw-semibold fs-5 lh-sm text-light">
+              <div className="fw-bold fs-5 lh-sm text-dark">
                 {isUsdBase ? 'USD' : 'KES'}
               </div>
               <div className="text-secondary mt-1">
@@ -139,7 +142,7 @@ const FxTickerBar = () => {
           <div className="col-2 d-flex justify-content-center">
             <button
               type="button"
-              className="btn btn-sm btn-outline-secondary text-light px-2 py-1"
+              className="btn btn-sm btn-light border text-dark px-2 py-1"
               onClick={() => setIsUsdBase((prev) => !prev)}
               title="Switch Conversion Direction"
             >
@@ -149,7 +152,7 @@ const FxTickerBar = () => {
 
           <div className="col-5 d-flex align-items-center justify-content-end gap-3 text-end">
             <div>
-              <div className="fw-semibold fs-5 lh-sm text-light">
+              <div className="fw-bold fs-5 lh-sm text-dark">
                 {isUsdBase ? 'KES' : 'USD'}
               </div>
               <div className="text-secondary mt-1">
@@ -161,24 +164,27 @@ const FxTickerBar = () => {
         </div>
 
         {/* Inline Amount Converter Strip */}
-        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25">
+        <div
+          className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-3"
+          style={{ borderTop: '1px dashed rgba(15, 23, 42, 0.10)' }}
+        >
           <div className="d-flex align-items-center gap-2">
-            <span className="text-secondary small">
+            <span className="text-secondary small fw-semibold">
               Amount ({isUsdBase ? 'USD' : 'KES'}):
             </span>
             <input
               type="number"
               min="0"
               step="any"
-              className="form-control form-control-sm bg-dark text-light border-secondary"
-              style={{ width: '120px' }}
+              className="form-control form-control-sm bg-light text-dark border fw-semibold"
+              style={{ width: '125px' }}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
           </div>
-          <div className="fw-semibold text-light small">
+          <div className="fw-semibold text-dark small">
             Converted:{' '}
-            <span style={{ color: '#22c55e' }}>
+            <span className="text-success fw-bold">
               {isUsdBase ? `KES ${formatNum(convertedAmount)}` : `$${formatNum(convertedAmount)}`}
             </span>
           </div>
@@ -189,26 +195,26 @@ const FxTickerBar = () => {
       <div className="row g-0">
         <div
           className="col-6 px-4 py-3"
-          style={{ borderRight: '1px dashed rgba(255,255,255,0.18)' }}
+          style={{ borderRight: '1px dashed rgba(15, 23, 42, 0.14)' }}
         >
-          <div className="text-light small mb-1">Buying USD</div>
+          <div className="text-secondary small fw-semibold mb-1">Buying USD</div>
           <div className="d-flex align-items-center justify-content-between gap-2">
-            <span className="fw-semibold fs-5" style={{ color: '#22c55e' }}>
+            <span className="fw-bold fs-5 text-success">
               {buyingUsdRate.toFixed(2)}
             </span>
-            <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="#22c55e" strokeWidth="2.2">
+            <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="#059669" strokeWidth="2.2">
               <path d="M2 13L9 6L13.5 10.5L21.5 2.5M21.5 2.5H16M21.5 2.5V8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
         </div>
 
         <div className="col-6 px-4 py-3">
-          <div className="text-light small mb-1">Selling USD</div>
+          <div className="text-secondary small fw-semibold mb-1">Selling USD</div>
           <div className="d-flex align-items-center justify-content-between gap-2">
-            <span className="fw-semibold fs-5" style={{ color: '#ef4444' }}>
+            <span className="fw-bold fs-5 text-danger">
               {sellingUsdRate.toFixed(2)}
             </span>
-            <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="#ef4444" strokeWidth="2.2">
+            <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="#dc2626" strokeWidth="2.2">
               <path d="M2 3L9 10L13.5 5.5L21.5 13.5M21.5 13.5H16M21.5 13.5V8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>

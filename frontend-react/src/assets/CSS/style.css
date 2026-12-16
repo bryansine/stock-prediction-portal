@@ -1,5 +1,10 @@
-body {
+/* body {
   background-color: #212529;
+} */
+
+body {
+  background-color: #f8f9fa;
+  color: #111827;
 }
 
 .bg-light-dark {

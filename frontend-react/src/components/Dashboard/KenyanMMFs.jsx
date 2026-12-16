@@ -14,7 +14,8 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
   useEffect(() => {
     let ignore = false
 
-    axiosInstance.get('/mmfs/')
+    axiosInstance
+      .get('/mmfs/')
       .then((res) => {
         if (!ignore) {
           setData(res.data)
@@ -76,25 +77,27 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
 
   return (
     <div id="kenyan-mmfs-section" className="mt-5">
-      <div className="card bg-dark border-secondary p-4 shadow">
+      <div className="card bg-white border-0 p-4 shadow-sm rounded-4 text-dark">
         {/* Header & Currency Switcher */}
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div>
-            <div className="d-flex align-items-center gap-2">
-              <h4 className="fw-bold text-light m-0">🇰🇪 Kenyan Money Market Funds (CMA Licensed)</h4>
-              <span className="badge bg-success">
+            <div className="d-flex flex-wrap align-items-center gap-2">
+              <h4 className="fw-bold text-dark m-0">🇰🇪 Kenyan Money Market Funds (CMA Licensed)</h4>
+              <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-1">
                 {data ? `${data.total_kes_funds} KES • ${data.total_usd_funds} USD Funds` : 'Loading...'}
               </span>
             </div>
-            <small className="text-muted">
-              Compare low-risk daily yield funds against NSE & US equity volatility (Net returns reflect 15% Withholding Tax)
+            <small className="text-secondary">
+              Compare low-risk daily yield funds against NSE &amp; US equity volatility (Net returns reflect 15% Withholding Tax)
             </small>
           </div>
 
           <div className="btn-group" role="group">
             <button
               type="button"
-              className={`btn btn-sm ${currencyTab === 'KES' ? 'btn-success' : 'btn-outline-secondary text-light'}`}
+              className={`btn btn-sm fw-semibold ${
+                currencyTab === 'KES' ? 'btn-success text-white' : 'btn-light border text-dark'
+              }`}
               onClick={() => {
                 setCurrencyTab('KES')
                 setInvestmentAmount(50000)
@@ -104,7 +107,9 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${currencyTab === 'USD' ? 'btn-primary' : 'btn-outline-secondary text-light'}`}
+              className={`btn btn-sm fw-semibold ${
+                currencyTab === 'USD' ? 'btn-primary text-white' : 'btn-light border text-dark'
+              }`}
               onClick={() => {
                 setCurrencyTab('USD')
                 setInvestmentAmount(1000)
@@ -116,25 +121,27 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
         </div>
 
         {/* Interactive Yield Simulator & Filters */}
-        <div className="row g-3 align-items-end bg-black bg-opacity-25 p-3 rounded mb-4 border border-secondary">
+        <div className="row g-3 align-items-end bg-light p-3 rounded-3 mb-4 border">
           <div className="col-md-4">
-            <label className="form-label small text-muted mb-1">
+            <label className="form-label small text-secondary fw-semibold mb-1">
               Simulate Investment ({currencyTab})
             </label>
             <input
               type="number"
               min="100"
-              className="form-control form-control-sm bg-secondary text-light border-0"
+              className="form-control form-control-sm bg-white text-dark border fw-semibold"
               value={investmentAmount}
               onChange={(e) => setInvestmentAmount(Number(e.target.value) || 0)}
             />
           </div>
 
           <div className="col-md-5">
-            <label className="form-label small text-muted mb-1">Search Fund or Asset Manager</label>
+            <label className="form-label small text-secondary fw-semibold mb-1">
+              Search Fund or Asset Manager
+            </label>
             <input
               type="text"
-              className="form-control form-control-sm bg-secondary text-light border-0"
+              className="form-control form-control-sm bg-white text-dark border"
               placeholder="e.g. Kuza, Etica, Sanlam, CIC, Ziidi, Mali..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -150,7 +157,7 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                 checked={lowMinOnly}
                 onChange={(e) => setLowMinOnly(e.target.checked)}
               />
-              <label className="form-check-label small text-light" htmlFor="lowMinFilter">
+              <label className="form-check-label small fw-semibold text-dark" htmlFor="lowMinFilter">
                 Beginner Friendly ({currencyTab === 'KES' ? '≤ KES 1,000' : '≤ $100'})
               </label>
             </div>
@@ -159,12 +166,14 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
 
         {/* MMF Table */}
         {loading ? (
-          <div className="text-center py-4 text-muted">Loading all Kenyan Money Market Funds...</div>
+          <div className="text-center py-4 text-secondary">
+            Loading all Kenyan Money Market Funds...
+          </div>
         ) : (
           <div className="table-responsive" style={{ maxHeight: '480px', overflowY: 'auto' }}>
-            <table className="table table-dark table-hover align-middle mb-0">
-              <thead className="sticky-top bg-dark">
-                <tr className="text-muted small text-uppercase">
+            <table className="table table-hover align-middle mb-0">
+              <thead className="sticky-top bg-light border-bottom">
+                <tr className="text-secondary small text-uppercase">
                   <th>#</th>
                   <th>Fund Name</th>
                   <th>Fund Manager</th>
@@ -178,34 +187,39 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
               </thead>
               <tbody>
                 {filteredFunds.map((item) => {
-                  const estEarnings = ((investmentAmount * item.net_yield) / 100).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })
+                  const estEarnings = ((investmentAmount * item.net_yield) / 100).toLocaleString(
+                    undefined,
+                    {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }
+                  )
                   return (
                     <tr key={item.fund}>
-                      <td className="text-muted fw-bold">{item.rank}</td>
-                      <td className="fw-bold text-info">{item.fund}</td>
-                      <td>{item.manager}</td>
-                      <td className="fw-semibold">{item.gross_yield.toFixed(2)}%</td>
+                      <td className="text-secondary fw-bold">{item.rank}</td>
+                      <td className="fw-bold text-primary">{item.fund}</td>
+                      <td className="text-dark fw-medium">{item.manager}</td>
+                      <td className="fw-semibold text-dark">{item.gross_yield.toFixed(2)}%</td>
                       <td>
-                        <span className="badge bg-success">{item.net_yield.toFixed(2)}%</span>
+                        <span className="badge bg-success-subtle text-success border border-success-subtle">
+                          {item.net_yield.toFixed(2)}%
+                        </span>
                       </td>
                       <td className="fw-bold text-success">
                         +{currencyTab} {estEarnings}
                       </td>
-                      <td className="text-muted">
+                      <td className="text-secondary">
                         {currencyTab} {item.min_investment.toLocaleString()}
                       </td>
-                      <td className="small text-muted">{item.withdrawal}</td>
+                      <td className="small text-secondary">{item.withdrawal}</td>
                       <td>
                         <button
                           className={`btn btn-sm ${
                             savedFunds[item.fund] === 'saved'
-                              ? 'btn-success'
+                              ? 'btn-success text-white'
                               : savedFunds[item.fund] === 'exists'
-                              ? 'btn-secondary'
-                              : 'btn-outline-warning'
+                              ? 'btn-secondary text-white'
+                              : 'btn-outline-warning text-dark'
                           }`}
                           title="Save Fund to Watchlist"
                           disabled={savingFund === item.fund}
@@ -225,7 +239,7 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                 })}
                 {filteredFunds.length === 0 && (
                   <tr>
-                    <td colSpan="9" className="text-center text-muted py-4">
+                    <td colSpan="9" className="text-center text-secondary py-4">
                       No Money Market Funds match your current search filter.
                     </td>
                   </tr>

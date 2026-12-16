@@ -156,37 +156,37 @@ const Dashboard = () => {
           {
             label: `${stockData.ticker} Close Price (${stockData.currency})`,
             data: stockData.close_prices,
-            borderColor: 'rgb(13, 110, 253)',
-            backgroundColor: 'rgba(13, 110, 253, 0.1)',
-            tension: 0.1,
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.10)',
+            tension: 0.15,
             borderWidth: 2,
             spanGaps: true,
           },
           {
             label: 'ML Price Forecast (Next 30 Days)',
             data: stockData.predictions,
-            borderColor: 'rgb(40, 167, 69)',
+            borderColor: '#059669',
             borderDash: [5, 5],
             borderWidth: 2,
-            tension: 0.1,
+            tension: 0.15,
             pointRadius: 0,
             spanGaps: true,
           },
           {
             label: '100-Day MA',
             data: stockData.ma_100,
-            borderColor: 'rgb(255, 193, 7)',
+            borderColor: '#d97706',
             borderWidth: 1.5,
-            tension: 0.1,
+            tension: 0.15,
             pointRadius: 0,
             spanGaps: true,
           },
           {
             label: '200-Day MA',
             data: stockData.ma_200,
-            borderColor: 'rgb(220, 53, 69)',
+            borderColor: '#dc2626',
             borderWidth: 1.5,
-            tension: 0.1,
+            tension: 0.15,
             pointRadius: 0,
             spanGaps: true,
           },
@@ -198,22 +198,22 @@ const Dashboard = () => {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { position: 'top', labels: { color: '#ffffff' } },
+      legend: { position: 'top', labels: { color: '#111827' } },
       title: {
         display: true,
         text: 'Historical Trend & Machine Learning Forecast',
-        color: '#ffffff',
+        color: '#111827',
         font: { size: 16 },
       },
     },
     scales: {
       x: {
-        ticks: { color: '#adb5bd', maxTicksLimit: 12 },
-        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+        ticks: { color: '#6b7280', maxTicksLimit: 12 },
+        grid: { color: 'rgba(15, 23, 42, 0.06)' },
       },
       y: {
-        ticks: { color: '#adb5bd' },
-        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+        ticks: { color: '#6b7280' },
+        grid: { color: 'rgba(15, 23, 42, 0.06)' },
       },
     },
   }
@@ -222,191 +222,210 @@ const Dashboard = () => {
   const consensusText = stockData?.consensus || 'Hold'
 
   return (
-    <div className="container py-5 text-light">
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <h2 className="fw-bold m-0">Stock Prediction Dashboard</h2>
-        <span className="badge bg-secondary">NSE Kenya, Global Stocks &amp; Kenyan MMFs</span>
-      </div>
-
-      {/* Quick-Jump Section Navigation */}
-      <div
-        className="d-flex flex-nowrap overflow-auto gap-2 pb-2 mb-4"
-        role="navigation"
-        aria-label="Dashboard sections"
-      >
-        {SECTION_LINKS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`btn btn-sm flex-shrink-0 ${
-              activeSection === item.id ? 'btn-primary' : 'btn-outline-secondary text-light'
-            }`}
-            onClick={() => handleJumpToSection(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Live FX Rate & Converter Bar */}
-      <FxTickerBar />
-
-      {/* User Watchlist Strip */}
-      <Watchlist
-        onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
-        activeTicker={stockData?.ticker}
-        refreshTrigger={watchlistRefresh}
-      />
-
-      {/* Search Form */}
-      <div className="card bg-dark border-secondary p-4 mb-4 shadow">
-        <form onSubmit={handleSearchSubmit} className="row g-3 align-items-center">
-          <div className="col-auto">
-            <label htmlFor="tickerInput" className="col-form-label fw-semibold text-light">
-              Enter Ticker Symbol:
-            </label>
+    <div className="bg-light text-dark min-vh-100 py-5">
+      <div className="container">
+        <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <span className="text-uppercase small fw-bold text-success">
+              Investor Workspace
+            </span>
+            <h2 className="fw-bold text-dark m-0">Stock Prediction Dashboard</h2>
           </div>
-          <div className="col-auto">
-            <input
-              id="tickerInput"
-              type="text"
-              className="form-control bg-secondary text-light border-0"
-              value={ticker}
-              onChange={(e) => setTicker(e.target.value)}
-              placeholder="e.g. SCOM.NR, EQTY.NR, AAPL"
-              required
-            />
-          </div>
-          <div className="col-auto">
-            <button type="submit" className="btn btn-primary px-4" disabled={loading}>
-              {loading ? 'Analyzing...' : 'Fetch & Predict'}
-            </button>
-          </div>
-          <div className="col-auto">
+          <span className="badge bg-white text-dark border px-3 py-2 shadow-sm">
+            NSE Kenya, Global Stocks &amp; Kenyan MMFs
+          </span>
+        </div>
+
+        {/* Quick-Jump Section Navigation */}
+        <div
+          className="d-flex flex-nowrap overflow-auto gap-2 pb-2 mb-4"
+          role="navigation"
+          aria-label="Dashboard sections"
+        >
+          {SECTION_LINKS.map((item) => (
             <button
+              key={item.id}
               type="button"
-              className={`btn ${
-                saveStatus === 'saved'
-                  ? 'btn-success'
-                  : saveStatus === 'exists'
-                  ? 'btn-secondary'
-                  : 'btn-outline-warning'
+              className={`btn btn-sm flex-shrink-0 fw-semibold rounded-pill px-3 ${
+                activeSection === item.id
+                  ? 'btn-success text-white'
+                  : 'btn-white bg-white text-dark border shadow-sm'
               }`}
-              onClick={saveCurrentToWatchlist}
-              disabled={!stockData || saveStatus === 'saving'}
+              onClick={() => handleJumpToSection(item.id)}
             >
-              {saveStatus === 'saving'
-                ? 'Saving...'
-                : saveStatus === 'saved'
-                ? '✓ Saved!'
-                : saveStatus === 'exists'
-                ? 'Already Saved'
-                : '⭐ Save to Watchlist'}
+              {item.label}
             </button>
-          </div>
-        </form>
-        {error && <div className="alert alert-danger mt-3 mb-0 py-2">{error}</div>}
-      </div>
+          ))}
+        </div>
 
-      {/* Summary Metric Cards */}
-      {stockData && (
-        <div className="row mb-4">
-          <div className="col-md-3 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
-              <h6 className="text-muted text-uppercase small">Current Price</h6>
-              <h3 className="fw-bold text-primary mb-0">
-                {formatCurrency(stockData.current_price, stockData.currency)}
-              </h3>
+        {/* Live FX Rate & Converter Bar */}
+        <FxTickerBar />
+
+        {/* User Watchlist Strip */}
+        <Watchlist
+          onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
+          activeTicker={stockData?.ticker}
+          refreshTrigger={watchlistRefresh}
+        />
+
+        {/* Search Form */}
+        <div className="card bg-white border-0 shadow-sm rounded-4 p-4 mb-4">
+          <form onSubmit={handleSearchSubmit} className="row g-3 align-items-center">
+            <div className="col-auto">
+              <label htmlFor="tickerInput" className="col-form-label fw-semibold text-dark">
+                Enter Ticker Symbol:
+              </label>
             </div>
-          </div>
-          <div className="col-md-3 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
-              <h6 className="text-muted text-uppercase small">30D Price Target</h6>
-              <h3 className="fw-bold text-info mb-0">
-                {formatCurrency(stockData.price_target_30d, stockData.currency)}
-              </h3>
+            <div className="col-auto">
+              <input
+                id="tickerInput"
+                type="text"
+                className="form-control bg-light text-dark border fw-semibold"
+                value={ticker}
+                onChange={(e) => setTicker(e.target.value)}
+                placeholder="e.g. SCOM.NR, EQTY.NR, AAPL"
+                required
+              />
             </div>
-          </div>
-          <div className="col-md-3 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
-              <h6 className="text-muted text-uppercase small">Expected Upside</h6>
-              <h3 className={`fw-bold mb-0 ${upsideValue >= 0 ? 'text-success' : 'text-danger'}`}>
-                {upsideValue >= 0 ? '+' : ''}
-                {upsideValue}%
-              </h3>
+            <div className="col-auto">
+              <button type="submit" className="btn btn-success fw-semibold px-4" disabled={loading}>
+                {loading ? 'Analyzing...' : 'Fetch & Predict'}
+              </button>
             </div>
-          </div>
-          <div className="col-md-3 mb-3">
-            <div className="card bg-dark border-secondary text-light p-3 shadow-sm h-100">
-              <h6 className="text-muted text-uppercase small">Consensus Signal</h6>
-              <h3
-                className={`fw-bold mb-0 ${
-                  consensusText.includes('Buy')
-                    ? 'text-success'
-                    : consensusText.includes('Sell')
-                    ? 'text-danger'
-                    : 'text-warning'
+            <div className="col-auto">
+              <button
+                type="button"
+                className={`btn fw-semibold ${
+                  saveStatus === 'saved'
+                    ? 'btn-success text-white'
+                    : saveStatus === 'exists'
+                    ? 'btn-secondary text-white'
+                    : 'btn-outline-dark bg-white'
                 }`}
+                onClick={saveCurrentToWatchlist}
+                disabled={!stockData || saveStatus === 'saving'}
               >
-                {consensusText}
-              </h3>
+                {saveStatus === 'saving'
+                  ? 'Saving...'
+                  : saveStatus === 'saved'
+                  ? '✓ Saved!'
+                  : saveStatus === 'exists'
+                  ? 'Already Saved'
+                  : '⭐ Save to Watchlist'}
+              </button>
+            </div>
+          </form>
+          {error && <div className="alert alert-danger mt-3 mb-0 py-2">{error}</div>}
+        </div>
+
+        {/* Summary Metric Cards */}
+        {stockData && (
+          <div className="row mb-4">
+            <div className="col-md-3 mb-3">
+              <div className="card bg-white border-0 text-dark p-3 shadow-sm rounded-4 h-100">
+                <h6 className="text-secondary text-uppercase small fw-semibold">Current Price</h6>
+                <h3 className="fw-bold text-primary mb-0">
+                  {formatCurrency(stockData.current_price, stockData.currency)}
+                </h3>
+              </div>
+            </div>
+            <div className="col-md-3 mb-3">
+              <div className="card bg-white border-0 text-dark p-3 shadow-sm rounded-4 h-100">
+                <h6 className="text-secondary text-uppercase small fw-semibold">30D Price Target</h6>
+                <h3 className="fw-bold text-info mb-0">
+                  {formatCurrency(stockData.price_target_30d, stockData.currency)}
+                </h3>
+              </div>
+            </div>
+            <div className="col-md-3 mb-3">
+              <div className="card bg-white border-0 text-dark p-3 shadow-sm rounded-4 h-100">
+                <h6 className="text-secondary text-uppercase small fw-semibold">Expected Upside</h6>
+                <h3
+                  className={`fw-bold mb-0 ${
+                    upsideValue >= 0 ? 'text-success' : 'text-danger'
+                  }`}
+                >
+                  {upsideValue >= 0 ? '+' : ''}
+                  {upsideValue}%
+                </h3>
+              </div>
+            </div>
+            <div className="col-md-3 mb-3">
+              <div className="card bg-white border-0 text-dark p-3 shadow-sm rounded-4 h-100">
+                <h6 className="text-secondary text-uppercase small fw-semibold">Consensus Signal</h6>
+                <h3
+                  className={`fw-bold mb-0 ${
+                    consensusText.includes('Buy')
+                      ? 'text-success'
+                      : consensusText.includes('Sell')
+                      ? 'text-danger'
+                      : 'text-warning'
+                  }`}
+                >
+                  {consensusText}
+                </h3>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Chart Display Section */}
-      {stockData && (
-        <div id="section-chart" className="card bg-dark border-secondary p-4 shadow mb-5">
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <h4 className="text-primary m-0">{stockData.ticker} Analysis &amp; Forecast</h4>
-            <span className="badge bg-success">ML Model Active</span>
+        {/* Chart Display Section */}
+        {stockData && (
+          <div id="section-chart" className="card bg-white border-0 p-4 shadow-sm rounded-4 mb-5">
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h4 className="text-dark fw-bold m-0">{stockData.ticker} Analysis &amp; Forecast</h4>
+              <span className="badge bg-success-subtle text-success px-3 py-2">
+                ML Model Active
+              </span>
+            </div>
+            <div className="bg-light rounded-3 p-3 border" style={{ height: '450px' }}>
+              <Line data={chartData} options={chartOptions} />
+            </div>
           </div>
-          <div style={{ height: '450px' }}>
-            <Line data={chartData} options={chartOptions} />
-          </div>
+        )}
+
+        {/* Core-Satellite Portfolio Allocator */}
+        <div id="section-allocator">
+          <PortfolioAllocator stockData={stockData} />
         </div>
-      )}
 
-      {/* Core-Satellite Portfolio Allocator */}
-      <div id="section-allocator">
-        <PortfolioAllocator stockData={stockData} />
-      </div>
+        {/* NSE Net Trade & Dividend Break-Even Calculator */}
+        <div id="section-breakeven">
+          <TradeBreakEvenCalculator stockData={stockData} />
+        </div>
 
-      {/* NSE Net Trade & Dividend Break-Even Calculator */}
-      <div id="section-breakeven">
-        <TradeBreakEvenCalculator stockData={stockData} />
-      </div>
+        {/* MMF vs. Equity 30-Day Opportunity-Cost Comparator */}
+        <div id="section-comparator">
+          <MmfEquityComparator stockData={stockData} />
+        </div>
 
-      {/* MMF vs. Equity 30-Day Opportunity-Cost Comparator */}
-      <div id="section-comparator">
-        <MmfEquityComparator stockData={stockData} />
-      </div>
+        {/* Persistent Portfolio & Holdings Tracker */}
+        <div id="section-holdings">
+          <HoldingsTracker
+            stockData={stockData}
+            onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
+          />
+        </div>
 
-      {/* Persistent Portfolio & Holdings Tracker */}
-      <div id="section-holdings">
-        <HoldingsTracker
-          stockData={stockData}
-          onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
-        />
-      </div>
+        {/* Kenyan Dividend & Book-Closure Calendar */}
+        <div id="section-dividends">
+          <DividendCalendar
+            onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
+          />
+        </div>
 
-      {/* Kenyan Dividend & Book-Closure Calendar */}
-      <div id="section-dividends">
-        <DividendCalendar onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)} />
-      </div>
+        {/* Global vs Local Gauge & Screener Table */}
+        <div id="section-screener">
+          <StockScreener
+            onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
+            onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)}
+          />
+        </div>
 
-      {/* Global vs Local Gauge & Screener Table */}
-      <div id="section-screener">
-        <StockScreener
-          onSelectTicker={(selectedTicker) => fetchStockData(selectedTicker, true)}
-          onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)}
-        />
-      </div>
-
-      {/* All Kenyan Money Market Funds (KES & USD) */}
-      <div id="section-mmfs">
-        <KenyanMMFs onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)} />
+        {/* All Kenyan Money Market Funds (KES & USD) */}
+        <div id="section-mmfs">
+          <KenyanMMFs onWatchlistUpdated={() => setWatchlistRefresh((prev) => prev + 1)} />
+        </div>
       </div>
     </div>
   )

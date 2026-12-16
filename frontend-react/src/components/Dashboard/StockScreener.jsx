@@ -58,7 +58,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
       setMarketStats((prev) => ({
         ...prev,
         [targetMarket]: res.data.average_upside ?? prev[targetMarket],
-      })) 
+      }))
     } catch (err) {
       console.error(`Error fetching ${targetMarket} stocks:`, err)
     } finally {
@@ -127,12 +127,19 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
 
   const getConsensusBadgeClass = (signal) => {
     switch (signal) {
-      case 'Strong Buy': return 'bg-success text-white'
-      case 'Buy': return 'bg-success bg-opacity-75 text-white'
-      case 'Hold': return 'bg-warning text-dark'
-      case 'Sell': return 'bg-danger bg-opacity-75 text-white'
-      case 'Strong Sell': return 'bg-danger text-white'
-      default: return 'bg-secondary text-light'
+      case 'Strong Buy':
+        return 'bg-success text-white'
+      case 'Buy':
+        return 'bg-success-subtle text-success border border-success-subtle'
+      case 'Hold':
+        return 'bg-warning text-dark fw-semibold'
+        // return 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
+      case 'Sell':
+        return 'bg-danger-subtle text-danger border border-danger-subtle'
+      case 'Strong Sell':
+        return 'bg-danger text-white'
+      default:
+        return 'bg-light text-secondary border'
     }
   }
 
@@ -141,26 +148,29 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
   return (
     <div className="mt-4">
       {/* Global vs Local Market Comparison Gauge */}
-      <div className="card bg-dark border-secondary p-4 shadow mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="card bg-white border-0 p-4 shadow-sm rounded-4 mb-4 text-dark">
+        <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div>
-            <h5 className="fw-bold text-light mb-1">Global vs. Local Market Momentum Gauge</h5>
-            <small className="text-muted">
+            <h5 className="fw-bold text-dark mb-1">Global vs. Local Market Momentum Gauge</h5>
+            <small className="text-secondary">
               30-Day ML Projected Average Upside: Nairobi Securities Exchange (NSE) vs. US Equities
             </small>
           </div>
-          <span className="badge bg-info text-dark">Investor Benchmark</span>
+          <span className="badge bg-primary-subtle text-primary px-3 py-2">
+            Investor Benchmark
+          </span>
         </div>
 
         <div className="row g-4 align-items-center">
           <div className="col-md-6">
             <div className="d-flex justify-content-between mb-1">
-              <span className="fw-semibold text-light">🇰🇪 Nairobi Securities Exchange (NSE)</span>
+              <span className="fw-semibold text-dark">🇰🇪 Nairobi Securities Exchange (NSE)</span>
               <span className={`fw-bold ${marketStats.NSE >= 0 ? 'text-success' : 'text-danger'}`}>
-                {marketStats.NSE >= 0 ? '+' : ''}{marketStats.NSE}% Avg Upside
+                {marketStats.NSE >= 0 ? '+' : ''}
+                {marketStats.NSE}% Avg Upside
               </span>
             </div>
-            <div className="progress bg-secondary" style={{ height: '12px' }}>
+            <div className="progress bg-light border" style={{ height: '12px' }}>
               <div
                 className="progress-bar bg-success"
                 role="progressbar"
@@ -171,12 +181,13 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
 
           <div className="col-md-6">
             <div className="d-flex justify-content-between mb-1">
-              <span className="fw-semibold text-light">🇺🇸 Global US Markets (NYSE / NASDAQ)</span>
+              <span className="fw-semibold text-dark">🇺🇸 Global US Markets (NYSE / NASDAQ)</span>
               <span className={`fw-bold ${marketStats.US >= 0 ? 'text-primary' : 'text-danger'}`}>
-                {marketStats.US >= 0 ? '+' : ''}{marketStats.US}% Avg Upside
+                {marketStats.US >= 0 ? '+' : ''}
+                {marketStats.US}% Avg Upside
               </span>
             </div>
-            <div className="progress bg-secondary" style={{ height: '12px' }}>
+            <div className="progress bg-light border" style={{ height: '12px' }}>
               <div
                 className="progress-bar bg-primary"
                 role="progressbar"
@@ -188,12 +199,12 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
       </div>
 
       {/* Watchlist Table with Market Switcher */}
-      <div className="card bg-dark border-secondary p-4 shadow">
+      <div className="card bg-white border-0 p-4 shadow-sm rounded-4 text-dark">
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div className="d-flex align-items-center gap-2">
-            <h4 className="fw-bold text-light m-0">Market Screener & Forecast Watchlist</h4>
+            <h4 className="fw-bold text-dark m-0">Market Screener &amp; Forecast Watchlist</h4>
             {!isBusy && (
-              <span className="badge bg-secondary">
+              <span className="badge bg-light text-secondary border">
                 {filteredStocks.length} of {stocks.length} Companies
               </span>
             )}
@@ -203,7 +214,9 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             <button
               type="button"
               disabled={isBusy}
-              className={`btn btn-sm ${market === 'NSE' ? 'btn-success' : 'btn-outline-secondary text-light'}`}
+              className={`btn btn-sm fw-semibold ${
+                market === 'NSE' ? 'btn-success text-white' : 'btn-light border text-dark'
+              }`}
               onClick={() => handleMarketSwitch('NSE')}
             >
               {switchingMarket && market === 'NSE' && (
@@ -214,7 +227,9 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             <button
               type="button"
               disabled={isBusy}
-              className={`btn btn-sm ${market === 'US' ? 'btn-primary' : 'btn-outline-secondary text-light'}`}
+              className={`btn btn-sm fw-semibold ${
+                market === 'US' ? 'btn-primary text-white' : 'btn-light border text-dark'
+              }`}
               onClick={() => handleMarketSwitch('US')}
             >
               {switchingMarket && market === 'US' && (
@@ -226,7 +241,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
         </div>
 
         {/* TradingView-style Quick Filter Pill Chips */}
-        <div className="d-flex flex-wrap gap-2 mb-3 pb-2 border-bottom border-secondary">
+        <div className="d-flex flex-wrap gap-2 mb-3 pb-3 border-bottom">
           {[
             { id: 'ALL', label: 'All Stocks' },
             { id: 'TOP_UPSIDE', label: '🚀 Top Upside (≥3%)' },
@@ -237,10 +252,10 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             <button
               key={pill.id}
               type="button"
-              className={`btn btn-sm rounded-pill px-3 ${
+              className={`btn btn-sm rounded-pill px-3 fw-semibold ${
                 activeFilterPill === pill.id
-                  ? 'btn-info text-dark fw-bold'
-                  : 'btn-outline-secondary text-light'
+                  ? 'btn-dark text-white'
+                  : 'btn-light border text-dark'
               }`}
               onClick={() => setActiveFilterPill(pill.id)}
             >
@@ -254,7 +269,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           <div className="col-md-7">
             <input
               type="text"
-              className="form-control form-control-sm bg-secondary text-light border-0"
+              className="form-control form-control-sm bg-light text-dark border"
               placeholder={
                 market === 'NSE'
                   ? 'Search all 58 NSE stocks by ticker or name (e.g. SCOM, KCB, FMLY, KPC)...'
@@ -267,7 +282,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           </div>
           <div className="col-md-5">
             <select
-              className="form-select form-select-sm bg-secondary text-light border-0"
+              className="form-select form-select-sm bg-light text-dark border"
               value={selectedSector}
               onChange={(e) => setSelectedSector(e.target.value)}
               disabled={isBusy}
@@ -291,7 +306,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             >
               <span className="visually-hidden">Loading...</span>
             </div>
-            <div className="text-light fw-semibold">
+            <div className="text-dark fw-semibold">
               {market === 'NSE'
                 ? 'Loading all 58 Nairobi Securities Exchange (NSE) companies & ML targets...'
                 : 'Fetching live US Global (NYSE/NASDAQ) equities & running ML forecasts...'}
@@ -299,9 +314,9 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           </div>
         ) : (
           <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
-            <table className="table table-dark table-hover align-middle mb-0">
-              <thead className="sticky-top bg-dark">
-                <tr className="text-muted small text-uppercase">
+            <table className="table table-hover align-middle mb-0">
+              <thead className="sticky-top bg-light border-bottom">
+                <tr className="text-secondary small text-uppercase">
                   <th>Ticker</th>
                   <th>Company</th>
                   <th>Sector</th>
@@ -321,7 +336,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                       <td>
                         <div className="d-flex align-items-center gap-2">
                           <div
-                            className="rounded-circle bg-secondary bg-opacity-50 d-flex align-items-center justify-content-center text-light fw-bold small"
+                            className="rounded-circle bg-light border d-flex align-items-center justify-content-center text-dark fw-bold small"
                             style={{ width: '32px', height: '32px', fontSize: '11px', flexShrink: 0 }}
                           >
                             {cleanTickerSymbol.slice(0, 3)}
@@ -329,18 +344,27 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                           <span className="fw-bold text-primary">{item.ticker}</span>
                         </div>
                       </td>
-                      <td className="text-light">{item.company}</td>
+                      <td className="text-dark fw-medium">{item.company}</td>
                       <td>
-                        <span className="badge bg-black border border-secondary text-muted">
+                        <span className="badge bg-light border text-secondary">
                           {item.sector}
                         </span>
                       </td>
-                      <td className="text-muted">{formatMarketCap(item.market_cap, item.currency)}</td>
-                      <td className="fw-semibold">{formatPrice(item.price, item.currency)}</td>
-                      <td className="text-info fw-semibold">{formatPrice(item.price_target, item.currency)}</td>
+                      <td className="text-secondary">{formatMarketCap(item.market_cap, item.currency)}</td>
+                      <td className="fw-semibold text-dark">{formatPrice(item.price, item.currency)}</td>
+                      <td className="text-primary fw-semibold">
+                        {formatPrice(item.price_target, item.currency)}
+                      </td>
                       <td>
-                        <span className={`badge ${item.upside_downside >= 0 ? 'bg-success' : 'bg-danger'}`}>
-                          {item.upside_downside >= 0 ? '+' : ''}{item.upside_downside}%
+                        <span
+                          className={`badge ${
+                            item.upside_downside >= 0
+                              ? 'bg-success-subtle text-success border border-success-subtle'
+                              : 'bg-danger-subtle text-danger border border-danger-subtle'
+                          }`}
+                        >
+                          {item.upside_downside >= 0 ? '+' : ''}
+                          {item.upside_downside}%
                         </span>
                       </td>
                       <td>
@@ -351,7 +375,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                       <td>
                         <div className="d-flex gap-2">
                           <button
-                            className="btn btn-sm btn-outline-primary"
+                            className="btn btn-sm btn-outline-primary fw-semibold"
                             onClick={() => {
                               onSelectTicker(item.ticker)
                               window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -362,10 +386,10 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                           <button
                             className={`btn btn-sm ${
                               savedTickers[item.ticker] === 'saved'
-                                ? 'btn-success'
+                                ? 'btn-success text-white'
                                 : savedTickers[item.ticker] === 'exists'
-                                ? 'btn-secondary'
-                                : 'btn-outline-warning'
+                                ? 'btn-secondary text-white'
+                                : 'btn-outline-warning text-dark'
                             }`}
                             title="Save to Watchlist"
                             disabled={savingTicker === item.ticker}
@@ -386,7 +410,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                 })}
                 {filteredStocks.length === 0 && (
                   <tr>
-                    <td colSpan="9" className="text-center text-muted py-4">
+                    <td colSpan="9" className="text-center text-secondary py-4">
                       No companies match your search, sector, or quick-filter selection.
                     </td>
                   </tr>

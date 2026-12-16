@@ -100,17 +100,23 @@ const MmfEquityComparator = ({ stockData }) => {
   }
 
   return (
-    <div className="card bg-dark border-secondary p-4 shadow mb-4">
+    <div className="card bg-white border-0 p-4 shadow-sm rounded-4 mb-4 text-dark">
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-          <h4 className="fw-bold text-light m-0">
+          <h4 className="fw-bold text-dark m-0">
             ⚖️ MMF vs. Equity 30-Day Opportunity-Cost Comparator
           </h4>
-          <small className="text-muted">
+          <small className="text-secondary">
             Compares {stockData.ticker} net 30D ML profit (after brokerage/levies) against a CMA-licensed MMF (after 15% WHT)
           </small>
         </div>
-        <span className={`badge ${equityWins ? 'bg-success' : 'bg-info text-dark'}`}>
+        <span
+          className={`badge rounded-pill px-3 py-2 ${
+            equityWins
+              ? 'bg-success-subtle text-success border border-success-subtle'
+              : 'bg-primary-subtle text-primary border border-primary-subtle'
+          }`}
+        >
           {equityWins
             ? `🚀 ${stockData.ticker} Beats MMF by +${formatMoney(netSpread)}`
             : `🛡️ MMF Safer — Beats Stock by +${formatMoney(Math.abs(netSpread))}`}
@@ -118,27 +124,27 @@ const MmfEquityComparator = ({ stockData }) => {
       </div>
 
       {/* Controls */}
-      <div className="row g-3 bg-black bg-opacity-25 p-3 rounded mb-3 border border-secondary">
+      <div className="row g-3 bg-light p-3 rounded-3 mb-3 border">
         <div className="col-md-5">
-          <label className="form-label small text-muted mb-1">
+          <label className="form-label small text-secondary fw-semibold mb-1">
             Capital to Compare ({activeCurrency})
           </label>
           <input
             type="number"
             min="100"
             step="1000"
-            className="form-control bg-secondary text-light border-0"
+            className="form-control bg-white text-dark border fw-semibold"
             value={capital}
             onChange={(e) => setCapital(Number(e.target.value) || 0)}
           />
         </div>
 
         <div className="col-md-7">
-          <label className="form-label small text-muted mb-1">
+          <label className="form-label small text-secondary fw-semibold mb-1">
             Benchmark CMA-Licensed Money Market Fund ({activeCurrency})
           </label>
           <select
-            className="form-select bg-secondary text-light border-0"
+            className="form-select bg-white text-dark border fw-semibold"
             value={activeMmf.id}
             onChange={(e) => setSelectedMmfId(e.target.value)}
           >
@@ -156,27 +162,27 @@ const MmfEquityComparator = ({ stockData }) => {
         {/* Equity Side */}
         <div className="col-md-6">
           <div
-            className={`p-3 rounded border h-100 ${
+            className={`p-3 rounded-3 border h-100 ${
               equityWins
-                ? 'bg-success bg-opacity-25 border-success'
-                : 'bg-black bg-opacity-50 border-secondary'
+                ? 'bg-success-subtle border-success'
+                : 'bg-light border'
             }`}
           >
-            <div className="d-flex justify-content-between align-items-center mb-2">
-              <span className="fw-bold text-white">📈 {stockData.ticker} (30D ML Forecast)</span>
-              <span className="badge bg-secondary">Higher Risk • T+3 Settlement</span>
+            <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
+              <span className="fw-bold text-dark">📈 {stockData.ticker} (30D ML Forecast)</span>
+              <span className="badge bg-white text-secondary border">Higher Risk • T+3 Settlement</span>
             </div>
             <h3
               className={`fw-bold mb-1 ${
-                equityWins ? 'text-white' : equityNetProfit >= 0 ? 'text-success' : 'text-danger'
+                equityNetProfit >= 0 ? 'text-success' : 'text-danger'
               }`}
             >
               {equityNetProfit >= 0 ? '+' : ''}
               {formatMoney(equityNetProfit)}
             </h3>
-            <div className="small text-white-50">
+            <div className="small text-secondary">
               30-Day Net ROI:{' '}
-              <strong className="text-white">
+              <strong className="text-dark">
                 {equityNetRoiPct >= 0 ? '+' : ''}
                 {equityNetRoiPct.toFixed(2)}%
               </strong>{' '}
@@ -188,20 +194,20 @@ const MmfEquityComparator = ({ stockData }) => {
         {/* MMF Side */}
         <div className="col-md-6">
           <div
-            className={`p-3 rounded border h-100 ${
+            className={`p-3 rounded-3 border h-100 ${
               !equityWins
-                ? 'bg-info bg-opacity-25 border-info'
-                : 'bg-black bg-opacity-50 border-secondary'
+                ? 'bg-primary-subtle border-primary'
+                : 'bg-light border'
             }`}
           >
-            <div className="d-flex justify-content-between align-items-center mb-2">
-              <span className="fw-bold text-white"> {activeMmf.name}</span>
-              <span className="badge bg-secondary">Capital Preserved • T+1 Liquidity</span>
+            <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
+              <span className="fw-bold text-dark">🏦 {activeMmf.name}</span>
+              <span className="badge bg-white text-secondary border">Capital Preserved • T+1 Liquidity</span>
             </div>
-            <h3 className="fw-bold text-white mb-1">+{formatMoney(mmf30DayNetProfit)}</h3>
-            <div className="small text-white-50">
+            <h3 className="fw-bold text-primary mb-1">+{formatMoney(mmf30DayNetProfit)}</h3>
+            <div className="small text-secondary">
               30-Day Net ROI:{' '}
-              <strong className="text-white">+{mmf30DayNetRoiPct.toFixed(2)}%</strong> (
+              <strong className="text-dark">+{mmf30DayNetRoiPct.toFixed(2)}%</strong> (
               {mmfNetAnnualPct.toFixed(2)}% net annual yield after 15% WHT)
             </div>
           </div>

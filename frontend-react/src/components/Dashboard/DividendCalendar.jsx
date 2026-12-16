@@ -80,7 +80,7 @@ const NSE_DIVIDEND_EVENTS = [
   },
 ]
 
-const WHT_RATE = 0.05 //
+const WHT_RATE = 0.05
 
 const DividendCalendar = ({ onSelectTicker }) => {
   const [sectorFilter, setSectorFilter] = useState('ALL')
@@ -102,28 +102,34 @@ const DividendCalendar = ({ onSelectTicker }) => {
     })}`
 
   return (
-    <div className="card bg-dark border-secondary p-4 shadow mb-4">
+    <div className="card bg-white border-0 p-4 shadow-sm rounded-4 mb-4 text-dark">
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-          <h4 className="fw-bold text-light m-0">📅 Kenyan Dividend & Book-Closure Calendar</h4>
-          <small className="text-muted">
+          <h4 className="fw-bold text-dark m-0">📅 Kenyan Dividend &amp; Book-Closure Calendar</h4>
+          <small className="text-secondary">
             Tracks NSE interim &amp; final payouts, CDSC book-closure dates, and net cash after 5% resident WHT
           </small>
         </div>
-        <span className="badge bg-info text-dark">5% Final Resident WHT</span>
+        <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+          5% Final Resident WHT
+        </span>
       </div>
 
       {/* Filter & Position Size Controls */}
-      <div className="row g-3 bg-black bg-opacity-25 p-3 rounded mb-3 border border-secondary align-items-end">
+      <div className="row g-3 bg-light p-3 rounded-3 mb-3 border align-items-end">
         <div className="col-md-7">
-          <label className="form-label small text-muted d-block mb-1">Filter by Sector</label>
+          <label className="form-label small text-secondary fw-semibold d-block mb-1">
+            Filter by Sector
+          </label>
           <div className="d-flex flex-wrap gap-2">
             {sectors.map((sec) => (
               <button
                 key={sec}
                 type="button"
-                className={`btn btn-sm ${
-                  sectorFilter === sec ? 'btn-primary' : 'btn-outline-secondary text-light'
+                className={`btn btn-sm fw-semibold ${
+                  sectorFilter === sec
+                    ? 'btn-primary text-white'
+                    : 'btn-white bg-white border text-dark'
                 }`}
                 onClick={() => setSectorFilter(sec)}
               >
@@ -134,14 +140,14 @@ const DividendCalendar = ({ onSelectTicker }) => {
         </div>
 
         <div className="col-md-5">
-          <label className="form-label small text-muted mb-1">
+          <label className="form-label small text-secondary fw-semibold mb-1">
             Assumed Share Holding (for Net Cash Estimate)
           </label>
           <input
             type="number"
             min="0"
             step="100"
-            className="form-control bg-secondary text-light border-0"
+            className="form-control bg-white text-dark border fw-semibold"
             value={shareCount}
             onChange={(e) => setShareCount(e.target.value)}
           />
@@ -150,9 +156,9 @@ const DividendCalendar = ({ onSelectTicker }) => {
 
       {/* Calendar Table */}
       <div className="table-responsive">
-        <table className="table table-dark table-hover align-middle mb-0">
-          <thead>
-            <tr className="text-muted small text-uppercase">
+        <table className="table table-hover align-middle mb-0">
+          <thead className="bg-light border-bottom">
+            <tr className="text-secondary small text-uppercase">
               <th>Ticker</th>
               <th>Type</th>
               <th>Gross / Share</th>
@@ -172,24 +178,30 @@ const DividendCalendar = ({ onSelectTicker }) => {
               return (
                 <tr key={ev.id}>
                   <td>
-                    <div className="fw-bold text-info">{ev.ticker}</div>
-                    <div className="small text-muted">{ev.company}</div>
+                    <div className="fw-bold text-primary">{ev.ticker}</div>
+                    <div className="small text-secondary">{ev.company}</div>
                   </td>
                   <td>
-                    <div>{ev.dividendType}</div>
-                    <span className={`badge ${isUpcoming ? 'bg-warning text-dark' : 'bg-secondary'}`}>
+                    <div className="text-dark fw-medium">{ev.dividendType}</div>
+                    <span
+                      className={`badge ${
+                        isUpcoming
+                          ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
+                          : 'bg-light text-secondary border'
+                      }`}
+                    >
                       {ev.status}
                     </span>
                   </td>
-                  <td>{formatKes(ev.grossPerShare)}</td>
+                  <td className="text-dark">{formatKes(ev.grossPerShare)}</td>
                   <td className="text-success fw-semibold">{formatKes(netPerShare)}</td>
-                  <td>{ev.bookClosure}</td>
-                  <td>{ev.paymentDate}</td>
-                  <td className="fw-bold text-white">+{formatKes(estNetPayout)}</td>
+                  <td className="text-dark">{ev.bookClosure}</td>
+                  <td className="text-dark">{ev.paymentDate}</td>
+                  <td className="fw-bold text-success">+{formatKes(estNetPayout)}</td>
                   <td className="text-end">
                     <button
                       type="button"
-                      className="btn btn-sm btn-outline-primary"
+                      className="btn btn-sm btn-outline-primary fw-semibold"
                       onClick={() => onSelectTicker && onSelectTicker(ev.ticker)}
                     >
                       Analyze

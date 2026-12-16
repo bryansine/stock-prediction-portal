@@ -16,24 +16,6 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
   const [entryPrice, setEntryPrice] = useState('')
   const [notes, setNotes] = useState('')
 
-  const loadHoldings = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const response = await axiosInstance.get('/holdings/')
-      const data = Array.isArray(response.data) ? response.data : response.data.results || []
-      setHoldings(data)
-    } catch (err) {
-      console.error(err)
-      setError(
-        err.response?.data?.detail ||
-          'Unable to load holdings. Make sure you are signed in and the /holdings/ endpoint is active.'
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
     let ignore = false
 
@@ -140,17 +122,20 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
   }, {})
 
   return (
-    <div className="card bg-dark border-secondary p-4 shadow mb-4">
+    <div className="card bg-white border-0 p-4 shadow-sm rounded-4 mb-4 text-dark">
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-          <h4 className="fw-bold text-light m-0">💼 Persistent Portfolio & Holdings Tracker</h4>
-          <small className="text-muted">
+          <h4 className="fw-bold text-dark m-0">💼 Persistent Portfolio &amp; Holdings Tracker</h4>
+          <small className="text-secondary">
             Log real or paper positions and compare live mark-to-market P/L against your active forecast
           </small>
         </div>
         <div className="d-flex flex-wrap gap-2">
           {Object.entries(totalsByCurrency).map(([curr, total]) => (
-            <span key={curr} className="badge bg-primary fs-6 fw-semibold">
+            <span
+              key={curr}
+              className="badge bg-primary-subtle text-primary border border-primary-subtle fs-6 fw-semibold px-3 py-2"
+            >
               {curr} Cost Basis: {formatMoney(total, curr)}
             </span>
           ))}
@@ -159,14 +144,14 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
 
       <form
         onSubmit={handleAddHolding}
-        className="row g-2 bg-black bg-opacity-25 p-3 rounded mb-4 border border-secondary"
+        className="row g-2 bg-light p-3 rounded-3 mb-4 border"
       >
-        <div className="col-12 d-flex justify-content-between align-items-center mb-1">
-          <span className="small fw-semibold text-light">Add New Position</span>
+        <div className="col-12 d-flex flex-wrap justify-content-between align-items-center mb-1 gap-2">
+          <span className="small fw-bold text-dark">Add New Position</span>
           {stockData && (
             <button
               type="button"
-              className="btn btn-sm btn-outline-info"
+              className="btn btn-sm btn-outline-primary bg-white fw-semibold"
               onClick={useActiveStockDefaults}
             >
               Fill from {stockData.ticker} ({formatMoney(stockData.current_price, stockData.currency)})
@@ -175,10 +160,10 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         </div>
 
         <div className="col-md-2">
-          <label className="form-label small text-muted mb-1">Ticker / Fund</label>
+          <label className="form-label small text-secondary fw-semibold mb-1">Ticker / Fund</label>
           <input
             type="text"
-            className="form-control bg-secondary text-light border-0"
+            className="form-control bg-white text-dark border fw-semibold"
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
             placeholder="SCOM.NR"
@@ -187,9 +172,9 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         </div>
 
         <div className="col-md-2">
-          <label className="form-label small text-muted mb-1">Asset Type</label>
+          <label className="form-label small text-secondary fw-semibold mb-1">Asset Type</label>
           <select
-            className="form-select bg-secondary text-light border-0"
+            className="form-select bg-white text-dark border fw-semibold"
             value={assetType}
             onChange={(e) => setAssetType(e.target.value)}
           >
@@ -199,9 +184,9 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         </div>
 
         <div className="col-md-1">
-          <label className="form-label small text-muted mb-1">Curr.</label>
+          <label className="form-label small text-secondary fw-semibold mb-1">Curr.</label>
           <select
-            className="form-select bg-secondary text-light border-0"
+            className="form-select bg-white text-dark border fw-semibold"
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
@@ -211,12 +196,12 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         </div>
 
         <div className="col-md-2">
-          <label className="form-label small text-muted mb-1">Shares / Units</label>
+          <label className="form-label small text-secondary fw-semibold mb-1">Shares / Units</label>
           <input
             type="number"
             step="any"
             min="0.0001"
-            className="form-control bg-secondary text-light border-0"
+            className="form-control bg-white text-dark border fw-semibold"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
             placeholder="e.g. 500"
@@ -225,12 +210,12 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         </div>
 
         <div className="col-md-2">
-          <label className="form-label small text-muted mb-1">Entry Price</label>
+          <label className="form-label small text-secondary fw-semibold mb-1">Entry Price</label>
           <input
             type="number"
             step="any"
             min="0.0001"
-            className="form-control bg-secondary text-light border-0"
+            className="form-control bg-white text-dark border fw-semibold"
             value={entryPrice}
             onChange={(e) => setEntryPrice(e.target.value)}
             placeholder="e.g. 33.70"
@@ -239,7 +224,7 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         </div>
 
         <div className="col-md-3 d-flex align-items-end">
-          <button type="submit" className="btn btn-success w-100" disabled={submitting}>
+          <button type="submit" className="btn btn-success fw-semibold w-100" disabled={submitting}>
             {submitting ? 'Saving...' : '+ Log Position'}
           </button>
         </div>
@@ -247,7 +232,7 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
         <div className="col-12">
           <input
             type="text"
-            className="form-control form-control-sm bg-secondary text-light border-0 mt-1"
+            className="form-control form-control-sm bg-white text-dark border mt-1"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional note (e.g., CDSC account #1042, long-term dividend sleeve, Etica monthly top-up)"
@@ -259,16 +244,16 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
       {error && <div className="alert alert-danger py-2">{error}</div>}
 
       {loading ? (
-        <p className="text-muted mb-0">Loading your saved holdings...</p>
+        <p className="text-secondary mb-0">Loading your saved holdings...</p>
       ) : holdings.length === 0 ? (
-        <p className="text-muted mb-0">
+        <p className="text-secondary mb-0">
           No positions logged yet. Add a stock or Money Market Fund position above to persist it across sessions.
         </p>
       ) : (
         <div className="table-responsive">
-          <table className="table table-dark table-hover align-middle mb-0">
-            <thead>
-              <tr className="text-muted small text-uppercase">
+          <table className="table table-hover align-middle mb-0">
+            <thead className="bg-light border-bottom">
+              <tr className="text-secondary small text-uppercase">
                 <th>Asset</th>
                 <th>Type</th>
                 <th>Qty / Units</th>
@@ -284,7 +269,9 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
                 const entry = Number(item.entry_price) || 0
                 const costBasis = Number(item.cost_basis) || qty * entry
                 const isActiveTicker =
-                  stockData && stockData.ticker && stockData.ticker.toUpperCase() === item.symbol.toUpperCase()
+                  stockData &&
+                  stockData.ticker &&
+                  stockData.ticker.toUpperCase() === item.symbol.toUpperCase()
                 const livePrice = isActiveTicker ? Number(stockData.current_price) : null
                 const unrealizedPnl = livePrice !== null ? qty * livePrice - costBasis : null
 
@@ -293,7 +280,7 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
                     <td>
                       <button
                         type="button"
-                        className="btn btn-link p-0 fw-bold text-info text-decoration-none"
+                        className="btn btn-link p-0 fw-bold text-primary text-decoration-none"
                         onClick={() => {
                           if (item.asset_type === 'STOCK' && onSelectTicker) {
                             onSelectTicker(item.symbol)
@@ -302,22 +289,28 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
                       >
                         {item.symbol}
                       </button>
-                      {item.notes && <div className="small text-muted">{item.notes}</div>}
+                      {item.notes && <div className="small text-secondary">{item.notes}</div>}
                     </td>
                     <td>
-                      <span className="badge bg-secondary">{item.asset_type}</span>
+                      <span className="badge bg-light border text-secondary">
+                        {item.asset_type}
+                      </span>
                     </td>
-                    <td>{qty.toLocaleString(undefined, { maximumFractionDigits: 4 })}</td>
-                    <td>{formatMoney(entry, item.currency)}</td>
-                    <td className="fw-semibold">{formatMoney(costBasis, item.currency)}</td>
+                    <td className="text-dark">{qty.toLocaleString(undefined, { maximumFractionDigits: 4 })}</td>
+                    <td className="text-dark">{formatMoney(entry, item.currency)}</td>
+                    <td className="fw-semibold text-dark">{formatMoney(costBasis, item.currency)}</td>
                     <td>
                       {unrealizedPnl !== null ? (
-                        <span className={`fw-bold ${unrealizedPnl >= 0 ? 'text-success' : 'text-danger'}`}>
+                        <span
+                          className={`fw-bold ${
+                            unrealizedPnl >= 0 ? 'text-success' : 'text-danger'
+                          }`}
+                        >
                           {unrealizedPnl >= 0 ? '+' : ''}
                           {formatMoney(unrealizedPnl, item.currency)}
                         </span>
                       ) : (
-                        <span className="text-muted small">
+                        <span className="text-secondary small">
                           {item.asset_type === 'STOCK' ? 'Click ticker to compare' : 'Yield-bearing'}
                         </span>
                       )}
@@ -325,7 +318,7 @@ const HoldingsTracker = ({ stockData, onSelectTicker }) => {
                     <td className="text-end">
                       <button
                         type="button"
-                        className="btn btn-sm btn-outline-danger"
+                        className="btn btn-sm btn-outline-danger fw-semibold"
                         onClick={() => handleDeleteHolding(item.id)}
                       >
                         Remove

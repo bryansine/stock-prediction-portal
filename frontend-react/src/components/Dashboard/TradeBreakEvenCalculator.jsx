@@ -49,19 +49,25 @@ const TradeBreakEvenCalculator = ({ stockData }) => {
   }
 
   return (
-    <div className="card bg-dark border-secondary p-4 shadow mb-4">
+    <div className="card bg-white border-0 p-4 shadow-sm rounded-4 mb-4 text-dark">
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-          <h4 className="fw-bold text-light m-0">
+          <h4 className="fw-bold text-dark m-0">
             🧾 {isNSE ? 'NSE Net Trade & Dividend Break-Even Calculator' : 'US Trade Friction & Net Return Calculator'}
           </h4>
-          <small className="text-muted">
+          <small className="text-secondary">
             {isNSE
               ? 'Factors in CMA/NSE/CDSC statutory levies (0.34%), tiered brokerage, and 5% resident dividend WHT'
               : 'Factors in cross-border execution spread (0.25%) and 30% non-resident US dividend WHT'}
           </small>
         </div>
-        <span className={`badge ${netTradeProfit >= 0 ? 'bg-success' : 'bg-warning text-dark'}`}>
+        <span
+          className={`badge rounded-pill px-3 py-2 ${
+            netTradeProfit >= 0
+              ? 'bg-success-subtle text-success border border-success-subtle'
+              : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
+          }`}
+        >
           {netTradeProfit >= 0
             ? '✓ Clears Round-Trip Fee Hurdle'
             : '⚠ Fee Hurdle Not Cleared at 30D Target'}
@@ -69,21 +75,21 @@ const TradeBreakEvenCalculator = ({ stockData }) => {
       </div>
 
       {/* Inputs Row */}
-      <div className="row g-3 bg-black bg-opacity-25 p-3 rounded mb-3 border border-secondary">
+      <div className="row g-3 bg-light p-3 rounded-3 mb-3 border">
         <div className="col-md-5">
-          <label className="form-label small text-muted mb-1">
+          <label className="form-label small text-secondary fw-semibold mb-1">
             Trade Capital ({stockData.currency})
           </label>
           <input
             type="number"
             min="100"
             step="1000"
-            className="form-control bg-secondary text-light border-0"
+            className="form-control bg-white text-dark border fw-semibold"
             value={investmentAmount}
             onChange={(e) => setInvestmentAmount(Number(e.target.value) || 0)}
           />
           {isNSE && (
-            <small className="text-info d-block mt-1">
+            <small className="text-primary d-block mt-1">
               Active Fee Tier: <strong>{(oneWayFeeRate * 100).toFixed(2)}%</strong> per side (
               {investmentAmount >= 100000 ? 'Institutional/Large ≥100k' : 'Standard Retail <100k'})
             </small>
@@ -91,7 +97,7 @@ const TradeBreakEvenCalculator = ({ stockData }) => {
         </div>
 
         <div className="col-md-4">
-          <label className="form-label small text-muted mb-1">
+          <label className="form-label small text-secondary fw-semibold mb-1">
             Est. Annual Dividend Yield (%)
           </label>
           <input
@@ -99,21 +105,23 @@ const TradeBreakEvenCalculator = ({ stockData }) => {
             min="0"
             max="30"
             step="0.5"
-            className="form-control bg-secondary text-light border-0"
+            className="form-control bg-white text-dark border fw-semibold"
             value={dividendYield}
             onChange={(e) => setDividendYield(Number(e.target.value) || 0)}
           />
-          <small className="text-muted d-block mt-1">
+          <small className="text-secondary d-block mt-1">
             Net after {isNSE ? '5% KRA resident WHT' : '30% US WHT'}
           </small>
         </div>
 
-        <div className="col-md-3 d-flex flex-column justify-content-center border-start border-secondary ps-md-3">
-          <span className="text-muted small text-uppercase">Est. Shares Acquired</span>
-          <h4 className="fw-bold text-light mb-0">
+        <div className="col-md-3 d-flex flex-column justify-content-center border-start ps-md-3">
+          <span className="text-secondary small text-uppercase fw-semibold">
+            Est. Shares Acquired
+          </span>
+          <h4 className="fw-bold text-dark mb-0">
             {isNSE ? Math.floor(sharesBought).toLocaleString() : sharesBought.toFixed(4)}
           </h4>
-          <small className="text-muted">
+          <small className="text-secondary">
             @ {formatMoney(currentPrice)} / share
           </small>
         </div>
@@ -122,33 +130,47 @@ const TradeBreakEvenCalculator = ({ stockData }) => {
       {/* Metrics Breakdown Cards */}
       <div className="row g-3 text-center">
         <div className="col-md-3">
-          <div className="p-3 bg-black bg-opacity-50 rounded border border-secondary h-100">
-            <span className="text-muted small text-uppercase">True Break-Even Price</span>
-            <h4 className="fw-bold text-warning mt-1 mb-0">{formatMoney(breakEvenPrice)}</h4>
-            <small className="text-muted">
-              +{(((breakEvenPrice - currentPrice) / currentPrice) * 100).toFixed(2)}% needed to cover fees
+          <div className="p-3 bg-light rounded-3 border h-100">
+            <span className="text-secondary small text-uppercase fw-semibold">
+              True Break-Even Price
+            </span>
+            <h4 className="fw-bold text-warning-emphasis mt-1 mb-1">
+              {formatMoney(breakEvenPrice)}
+            </h4>
+            <small className="text-secondary">
+              +{currentPrice > 0 ? (((breakEvenPrice - currentPrice) / currentPrice) * 100).toFixed(2) : '0.00'}% needed to cover fees
             </small>
           </div>
         </div>
 
         <div className="col-md-3">
-          <div className="p-3 bg-black bg-opacity-50 rounded border border-secondary h-100">
-            <span className="text-muted small text-uppercase">Round-Trip Fees</span>
-            <h4 className="fw-bold text-danger mt-1 mb-0">{formatMoney(entryFees + exitFees)}</h4>
-            <small className="text-muted">
+          <div className="p-3 bg-light rounded-3 border h-100">
+            <span className="text-secondary small text-uppercase fw-semibold">
+              Round-Trip Fees
+            </span>
+            <h4 className="fw-bold text-danger mt-1 mb-1">
+              {formatMoney(entryFees + exitFees)}
+            </h4>
+            <small className="text-secondary">
               Buy ({formatMoney(entryFees)}) + Sell ({formatMoney(exitFees)})
             </small>
           </div>
         </div>
 
         <div className="col-md-3">
-          <div className="p-3 bg-black bg-opacity-50 rounded border border-secondary h-100">
-            <span className="text-muted small text-uppercase">30D Net Take-Home P/L</span>
-            <h4 className={`fw-bold mt-1 mb-0 ${netTradeProfit >= 0 ? 'text-success' : 'text-danger'}`}>
+          <div className="p-3 bg-light rounded-3 border h-100">
+            <span className="text-secondary small text-uppercase fw-semibold">
+              30D Net Take-Home P/L
+            </span>
+            <h4
+              className={`fw-bold mt-1 mb-1 ${
+                netTradeProfit >= 0 ? 'text-success' : 'text-danger'
+              }`}
+            >
               {netTradeProfit >= 0 ? '+' : ''}
               {formatMoney(netTradeProfit)}
             </h4>
-            <small className="text-muted">
+            <small className="text-secondary">
               Net ROI: {Number(netTradeReturnPct) >= 0 ? '+' : ''}
               {netTradeReturnPct}% at {formatMoney(targetPrice)}
             </small>
@@ -156,10 +178,14 @@ const TradeBreakEvenCalculator = ({ stockData }) => {
         </div>
 
         <div className="col-md-3">
-          <div className="p-3 bg-black bg-opacity-50 rounded border border-secondary h-100">
-            <span className="text-muted small text-uppercase">Net Annual Dividend</span>
-            <h4 className="fw-bold text-info mt-1 mb-0">+{formatMoney(netAnnualDividend)}</h4>
-            <small className="text-muted">
+          <div className="p-3 bg-light rounded-3 border h-100">
+            <span className="text-secondary small text-uppercase fw-semibold">
+              Net Annual Dividend
+            </span>
+            <h4 className="fw-bold text-primary mt-1 mb-1">
+              +{formatMoney(netAnnualDividend)}
+            </h4>
+            <small className="text-secondary">
               {isNSE ? 'CGT Exempt on NSE capital gains' : 'Subject to local tax reporting'}
             </small>
           </div>

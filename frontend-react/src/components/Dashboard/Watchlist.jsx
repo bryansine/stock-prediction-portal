@@ -6,7 +6,8 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
   const [loading, setLoading] = useState(true)
 
   const fetchWatchlist = () => {
-    axiosInstance.get('/watchlist/')
+    axiosInstance
+      .get('/watchlist/')
       .then((res) => {
         setWatchlist(res.data || [])
         setLoading(false)
@@ -44,21 +45,26 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
   }
 
   return (
-    <div className="card bg-dark border-secondary p-3 shadow-sm mb-4">
-      <div className="d-flex justify-content-between align-items-center mb-2">
+    <div className="card bg-white border-0 p-3 shadow-sm rounded-4 mb-4 text-dark">
+      <div className="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
         <div className="d-flex align-items-center gap-2">
-          <span className="fw-bold text-light">⭐ Watchlist</span>
-          <span className="badge rounded-pill bg-secondary text-light" style={{ fontSize: '0.72rem' }}>
+          <span className="fw-bold text-dark">⭐ Watchlist</span>
+          <span
+            className="badge rounded-pill bg-light text-secondary border"
+            style={{ fontSize: '0.72rem' }}
+          >
             {watchlist.length}
           </span>
         </div>
-        <small className="text-muted">Click a stock to load forecast or an MMF to jump to yields</small>
+        <small className="text-secondary">
+          Click a stock to load forecast or an MMF to jump to yields
+        </small>
       </div>
 
       {loading ? (
-        <div className="text-muted small py-2">Loading saved tickers...</div>
+        <div className="text-secondary small py-2">Loading saved tickers...</div>
       ) : watchlist.length === 0 ? (
-        <div className="text-muted small py-2 px-3 rounded bg-black bg-opacity-25 border border-secondary">
+        <div className="text-secondary small py-2 px-3 rounded-3 bg-light border">
           No saved assets yet. Search any ticker below or click <b>⭐</b> in the screener or MMF table to pin it here.
         </div>
       ) : (
@@ -74,30 +80,32 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
                   minWidth: '190px',
                   transition: 'all 0.2s ease-in-out',
                 }}
-                className={`watchlist-card p-2 px-3 rounded border d-flex justify-content-between align-items-start ${
+                className={`watchlist-card p-2 px-3 rounded-3 border d-flex justify-content-between align-items-start ${
                   isActive
-                    ? 'bg-primary bg-opacity-25 border-primary shadow'
-                    : 'bg-black bg-opacity-50 border-secondary'
+                    ? 'bg-primary-subtle border-primary shadow-sm'
+                    : 'bg-light border'
                 }`}
                 onMouseEnter={(e) => {
                   if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'rgba(13, 110, 253, 0.15)'
-                    e.currentTarget.style.borderColor = 'rgba(13, 110, 253, 0.5)'
+                    e.currentTarget.style.backgroundColor = '#eff6ff'
+                    e.currentTarget.style.borderColor = '#93c5fd'
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.5)'
-                    e.currentTarget.style.borderColor = '#6c757d'
+                    e.currentTarget.style.backgroundColor = '#f8f9fa'
+                    e.currentTarget.style.borderColor = '#dee2e6'
                   }
                 }}
               >
                 <div className="me-2">
                   <div className="d-flex align-items-center gap-2">
-                    <span className="fw-bold text-info">{item.symbol}</span>
+                    <span className="fw-bold text-primary">{item.symbol}</span>
                     <span
                       className={`badge ${
-                        item.asset_type === 'STOCK' ? 'bg-success bg-opacity-75' : 'bg-warning text-dark'
+                        item.asset_type === 'STOCK'
+                          ? 'bg-success-subtle text-success border border-success-subtle'
+                          : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
                       }`}
                       style={{ fontSize: '0.62rem' }}
                     >
@@ -105,7 +113,7 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
                     </span>
                   </div>
                   <div
-                    className="text-muted small text-truncate"
+                    className="text-secondary small text-truncate"
                     style={{ maxWidth: '145px', fontSize: '0.78rem' }}
                     title={item.name}
                   >
@@ -115,7 +123,7 @@ const Watchlist = ({ onSelectTicker, activeTicker, refreshTrigger }) => {
 
                 <button
                   type="button"
-                  className="btn btn-sm p-0 text-muted border-0 remove-btn"
+                  className="btn btn-sm p-0 text-secondary border-0 remove-btn"
                   title="Remove from watchlist"
                   style={{ lineHeight: 1, fontSize: '1.1rem', transition: 'color 0.15s' }}
                   onClick={(e) => removeFromWatchlist(e, item.symbol)}
