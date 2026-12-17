@@ -4,6 +4,14 @@ A retail market intelligence and portfolio analytics platform for Nairobi Securi
 
 The portal pairs 30-day stock price projections and a market screener with NSE round-trip fee and tax break-even math, Kenyan CMA-licensed Money Market Fund (MMF) yield comparisons, a dividend book-closure calendar, a core-satellite portfolio allocator, and persistent holdings and watchlists.
 
+
+## Key Features
+
+- **30-Day Stock Forecasts & Market Screener:** Interactive projections, consensus signals, and quick ticker switching.
+- **NSE Trade & Dividend Break-Even Calculator:** Computes true break-even price, round-trip fees, and net annual dividends after withholding tax.
+- **Kenyan Money Market Funds (CMA Licensed):** Filter and simulate net yields across KES and USD MMFs and compare equity upside against MMF returns.
+- **Dividend Calendar & Portfolio Tools:** Track NSE book-closure/payment dates, model core-satellite allocations, and persist holdings and watchlists via the API.
+
 ## Prerequisites
 
 | Tool | Requirement |
