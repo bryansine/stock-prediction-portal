@@ -8,7 +8,7 @@ The portal pairs 30-day stock price projections and a market screener with NSE r
 
 - **30-Day Stock Forecasts & Market Screener**
   - Interactive 30-day price projections, consensus signals (`Strong Buy` to `Strong Sell`), and quick ticker switching across NSE Kenya and global equities.
-  - *Built with:* Django REST Framework forecasting endpoints (`[e.g., yfinance, pandas, scikit-learn / Keras]`), **React + Vite**, and **Chart.js** for interactive trend visualization.
+  - *Built with:* Django REST Framework forecasting endpoints (Python data/ML stack — update with your exact forecasting libraries, e.g., `yfinance`, `pandas`, `scikit-learn`), **React + Vite**, and **Chart.js** for interactive trend visualization.
 
 - **NSE Trade & Dividend Break-Even Calculator**
   - Computes the true exit break-even price, round-trip transaction fees, 30-day net take-home P/L, and net annual dividend income for both NSE (KES) and US (USD) equities.
@@ -33,12 +33,12 @@ The dashboard pairs **DRF throttling** on the backend with **TanStack Query (`@t
 - **Market-first loading & SWR caching (`StockScreener.jsx`, `KenyanMMFs.jsx`):** Prioritizes `NSE (KES)` data on initial dashboard load, caches `NSE` and `US` snapshots independently, and exposes clear error/retry banners.
 - **`429` cooldown & auto-recovery:** Parses `Retry-After` headers (with a fallback to DRF throttle detail text), disables duplicate toggles/refreshes with a live countdown, and triggers a guarded single auto-refetch when the cooldown expires.
 
-### Verification & Prerequisites
+### Verification & Checks
 
 | Component | Check / Expectation | Purpose |
 | :--- | :--- | :--- |
-| Backend throttling | Restore production `forecast` / screener limits in `backend-drf/stock_prediction_main/settings.py` | Replace temporary test limits (such as `2/min`) before launch |
-| Frontend lint & bundle | `npm run lint && npm run build` | Confirm 0 ESLint errors and a clean Vite production build |
+| Backend throttling | Configured production `forecast` / screener limits in `backend-drf/stock_prediction_main/settings.py` | Protect API endpoints and upstream market fetches |
+| Frontend lint & bundle | `npm run lint && npm run build` | Confirm clean ESLint status and a Vite production bundle |
 | Rate-limit behavior | DevTools Network `429` + `Retry-After` inspection | Confirm cooldown banner, countdown, and post-timer recovery |
 
 ### Relevant Project Structure
@@ -60,7 +60,6 @@ stock-prediction-portal/
 ### Reference Notes
 
 - **Snapshot semantics:** Screener and MMF views display cached/near-real-time snapshots with manual revalidation rather than tick-by-tick streaming quotes.
-- **Pre-ship hygiene:** Remove any leftover unused `eslint-disable` directives (for example in `src/components/Login.jsx`) and re-run `python manage.py check` after restoring production throttle values.
 
 ## Prerequisites
 
@@ -78,7 +77,7 @@ stock-prediction-portal/
 Clone the repository:
 
 ```bash
-git clone https://github.com/bryansine/stock-prediction-portal.git
+git clone [https://github.com/bryansine/stock-prediction-portal.git](https://github.com/bryansine/stock-prediction-portal.git)
 cd stock-prediction-portal
 ```
 
