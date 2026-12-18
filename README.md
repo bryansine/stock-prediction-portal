@@ -4,13 +4,23 @@ A retail market intelligence and portfolio analytics platform for Nairobi Securi
 
 The portal pairs 30-day stock price projections and a market screener with NSE round-trip fee and tax break-even math, Kenyan CMA-licensed Money Market Fund (MMF) yield comparisons, a dividend book-closure calendar, a core-satellite portfolio allocator, and persistent holdings and watchlists.
 
-
 ## Key Features
 
-- **30-Day Stock Forecasts & Market Screener:** Interactive projections, consensus signals, and quick ticker switching.
-- **NSE Trade & Dividend Break-Even Calculator:** Computes true break-even price, round-trip fees, and net annual dividends after withholding tax.
-- **Kenyan Money Market Funds (CMA Licensed):** Filter and simulate net yields across KES and USD MMFs and compare equity upside against MMF returns.
-- **Dividend Calendar & Portfolio Tools:** Track NSE book-closure/payment dates, model core-satellite allocations, and persist holdings and watchlists via the API.
+- **30-Day Stock Forecasts & Market Screener**
+  - Interactive 30-day price projections, consensus signals (`Strong Buy` to `Strong Sell`), and quick ticker switching across NSE Kenya and global equities.
+  - *Built with:* Django REST Framework forecasting endpoints (`[e.g., yfinance, pandas, scikit-learn / Keras]`), **React + Vite**, and **Chart.js** for interactive trend visualization.
+
+- **NSE Trade & Dividend Break-Even Calculator**
+  - Computes the true exit break-even price, round-trip transaction fees, 30-day net take-home P/L, and net annual dividend income for both NSE (KES) and US (USD) equities.
+  - *Built with:* Client-side **React** state formulas implementing statutory Kenyan fee tiers (`0.34%` CMA/NSE/CDSC levies, `1.76%` brokerage `< KES 100k`, `1.50%` `≥ KES 100k`), `5%` resident dividend WHT, and NSE CGT exemption rules (plus `0.25%` FX/spread & `30%` WHT for US stocks).
+
+- **Kenyan Money Market Funds (CMA Licensed) & Equity Comparator**
+  - Search, filter (including beginner-friendly deposit thresholds), and simulate 1-year net post-tax earnings across KES and USD MMFs, and benchmark equity upside against risk-free MMF yields.
+  - *Built with:* **DRF `/mmfs/` endpoint** serving curated CMA-licensed fund yields (net of `15%` withholding tax), **Axios** (`axiosInstance`), and **Bootstrap 5** responsive tables and controls.
+
+- **Dividend Calendar, Portfolio Allocator & Persistent Tracking**
+  - Track NSE interim/final dividend book-closure and payout dates, model Core-Satellite (MMF vs. Equity) allocations, pin favorite assets to a watchlist, and log live mark-to-market positions.
+  - *Built with:* **DRF REST CRUD APIs** (`/watchlist/` and `/holdings/`), **Django ORM**, dual-currency (KES/USD) aggregation in **React**, and **Axios** for authenticated persistence.
 
 
 ## Key Features
