@@ -1,5 +1,3 @@
-/* eslint-disable */
-
 import { useContext, useState } from 'react'
 import axios from 'axios'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

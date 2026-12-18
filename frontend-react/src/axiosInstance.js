@@ -38,6 +38,23 @@ axiosInstance.interceptors.response.use(
 
     const originalRequest = error.config;
 
+    if (error.response.status === 429) {
+      const retryAfterRaw = error.response.headers?.["retry-after"];
+      const retryAfterSeconds = retryAfterRaw ? Number(retryAfterRaw) : null;
+      const waitHint =
+        retryAfterSeconds && !Number.isNaN(retryAfterSeconds)
+          ? ` Please wait ~${retryAfterSeconds}s and try again.`
+          : " Please wait a moment and try again.";
+
+      error.userMessage = `Rate limit reached.${waitHint}`;
+      error.retryAfterSeconds =
+        retryAfterSeconds && !Number.isNaN(retryAfterSeconds)
+          ? retryAfterSeconds
+          : null;
+
+      return Promise.reject(error);
+    }
+
     if (error.response.status === 401 && !originalRequest?._retry) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem("refreshToken");

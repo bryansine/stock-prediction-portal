@@ -16,6 +16,7 @@ from rest_framework import viewsets
 from .models import Holding
 from .serializers import HoldingSerializer
 from django.core.cache import cache
+from rest_framework.throttling import ScopedRateThrottle
 
 
 # Full Registry of Nairobi Securities Exchange (NSE) Listed Companies (in KES)
@@ -327,9 +328,10 @@ def analyze_dataframe(df, ticker, currency="USD"):
         "predictions": padded_preds,
     }
 
-
 class StockPredictionAPIView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'forecast'
 
     def post(self, request):
         raw_ticker = request.data.get('ticker', 'AAPL').strip().upper()
@@ -377,6 +379,8 @@ class StockPredictionAPIView(APIView):
 
 class StockScreenerAPIView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'forecast'
 
     def get(self, request):
         market = request.query_params.get('market', 'US').upper()

@@ -1,38 +1,70 @@
 import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import axiosInstance from '../../axiosInstance'
+import FreshnessBadge from './FreshnessBadge'
+
+const MMF_STALE_MS = 20 * 60 * 1000 // 20 minutes
+
+const fetchMMFs = async () => {
+  const res = await axiosInstance.get('/mmfs/')
+  return res.data
+}
+
+const parseRetryAfterSeconds = (err) => {
+  const retryAfter = err?.response?.headers?.['retry-after']
+  const parsed = retryAfter ? Number(retryAfter) : NaN
+  return !Number.isNaN(parsed) && parsed > 0 ? Math.ceil(parsed) : 60
+}
 
 const KenyanMMFs = ({ onWatchlistUpdated }) => {
-  const [data, setData] = useState(null)
   const [currencyTab, setCurrencyTab] = useState('KES')
   const [searchTerm, setSearchTerm] = useState('')
   const [lowMinOnly, setLowMinOnly] = useState(false)
   const [investmentAmount, setInvestmentAmount] = useState(50000)
-  const [loading, setLoading] = useState(true)
+  const [now, setNow] = useState(() => Date.now())
+  const [manualCooldownUntil, setManualCooldownUntil] = useState(0)
   const [savingFund, setSavingFund] = useState(null)
   const [savedFunds, setSavedFunds] = useState({})
 
+  const mmfQuery = useQuery({
+    queryKey: ['mmfs', 'all'],
+    queryFn: fetchMMFs,
+    staleTime: MMF_STALE_MS,
+  })
+
+  const isRateLimited = mmfQuery.error?.response?.status === 429
+  const retryAfterSec = isRateLimited ? parseRetryAfterSeconds(mmfQuery.error) : 0
+
+  const errorCooldownUntil = isRateLimited
+    ? (mmfQuery.errorUpdatedAt || now) + retryAfterSec * 1000
+    : 0
+  const effectiveCooldownUntil = Math.max(errorCooldownUntil, manualCooldownUntil)
+  const cooldownSeconds = Math.max(Math.ceil((effectiveCooldownUntil - now) / 1000), 0)
+
+  const rateLimitNotice =
+    isRateLimited && cooldownSeconds > 0
+      ? mmfQuery.error?.userMessage ||
+        `MMF rate limit reached. Please wait ~${retryAfterSec}s and try again.`
+      : ''
+
   useEffect(() => {
-    let ignore = false
+    if (cooldownSeconds <= 0) return
+    const id = setInterval(() => {
+      setNow(Date.now())
+    }, 1000)
+    return () => clearInterval(id)
+  }, [cooldownSeconds])
 
-    axiosInstance
-      .get('/mmfs/')
-      .then((res) => {
-        if (!ignore) {
-          setData(res.data)
-          setLoading(false)
-        }
-      })
-      .catch((err) => {
-        if (!ignore) {
-          console.error('Failed to fetch Kenyan MMFs:', err)
-          setLoading(false)
-        }
-      })
-
-    return () => {
-      ignore = true
+  const handleManualRefresh = async () => {
+    if (cooldownSeconds > 0) return
+    const result = await mmfQuery.refetch()
+    if (result.error?.response?.status === 429) {
+      const seconds = parseRetryAfterSeconds(result.error)
+      const currentTime = Date.now()
+      setNow(currentTime)
+      setManualCooldownUntil(currentTime + seconds * 1000)
     }
-  }, [])
+  }
 
   const handleSaveFund = async (item) => {
     setSavingFund(item.fund)
@@ -49,7 +81,7 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
       setTimeout(() => {
         setSavedFunds((prev) => ({ ...prev, [item.fund]: null }))
       }, 2000)
-    } catch (err) {
+    } catch {
       setSavedFunds((prev) => ({ ...prev, [item.fund]: 'exists' }))
       setTimeout(() => {
         setSavedFunds((prev) => ({ ...prev, [item.fund]: null }))
@@ -58,6 +90,9 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
       setSavingFund(null)
     }
   }
+
+  const data = mmfQuery.data
+  const loading = mmfQuery.isPending && !data
 
   const rawFunds = data
     ? currencyTab === 'KES'
@@ -82,10 +117,20 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div>
             <div className="d-flex flex-wrap align-items-center gap-2">
-              <h4 className="fw-bold text-dark m-0">🇰🇪 Kenyan Money Market Funds (CMA Licensed)</h4>
+              <h4 className="fw-bold text-dark m-0">
+                Kenyan Money Market Funds (CMA Licensed)
+              </h4>
               <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-1">
-                {data ? `${data.total_kes_funds} KES • ${data.total_usd_funds} USD Funds` : 'Loading...'}
+                {data
+                  ? `${data.total_kes_funds} KES • ${data.total_usd_funds} USD Funds`
+                  : 'Loading...'}
               </span>
+              <FreshnessBadge
+                updatedAt={mmfQuery.dataUpdatedAt}
+                isFetching={mmfQuery.isFetching}
+                cooldownSeconds={cooldownSeconds}
+                onRefresh={handleManualRefresh}
+              />
             </div>
             <small className="text-secondary">
               Compare low-risk daily yield funds against NSE &amp; US equity volatility (Net returns reflect 15% Withholding Tax)
@@ -103,7 +148,7 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                 setInvestmentAmount(50000)
               }}
             >
-              Shilling MMFs (34)
+              Shilling MMFs ({data?.total_kes_funds ?? 34})
             </button>
             <button
               type="button"
@@ -115,7 +160,7 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                 setInvestmentAmount(1000)
               }}
             >
-              Dollar MMFs (9)
+              Dollar MMFs ({data?.total_usd_funds ?? 9})
             </button>
           </div>
         </div>
@@ -157,14 +202,36 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                 checked={lowMinOnly}
                 onChange={(e) => setLowMinOnly(e.target.checked)}
               />
-              <label className="form-check-label small fw-semibold text-dark" htmlFor="lowMinFilter">
-                Beginner Friendly ({currencyTab === 'KES' ? '≤ KES 1,000' : '≤ $100'})
+              <label
+                className="form-check-label small fw-semibold text-dark"
+                htmlFor="lowMinFilter"
+              >
+                Beginner Friendly ({currencyTab === 'KES' ? '<= KES 1,000' : '<= $100'})
               </label>
             </div>
           </div>
         </div>
 
-        {/* MMF Table */}
+        {rateLimitNotice && (
+          <div className="alert alert-warning py-2 mb-3 d-flex justify-content-between align-items-center">
+            <span>{rateLimitNotice}</span>
+            <span className="badge bg-dark text-white ms-2">{cooldownSeconds}s</span>
+          </div>
+        )}
+
+        {!data && !loading && cooldownSeconds === 0 && (
+          <div className="d-flex justify-content-between align-items-center alert alert-light border py-2 mb-3">
+            <span className="small text-secondary">Money market funds did not load.</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-primary fw-semibold"
+              onClick={handleManualRefresh}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <div className="text-center py-4 text-secondary">
             Loading all Kenyan Money Market Funds...
@@ -228,10 +295,10 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                           {savingFund === item.fund
                             ? '...'
                             : savedFunds[item.fund] === 'saved'
-                            ? '✓'
+                            ? 'OK'
                             : savedFunds[item.fund] === 'exists'
                             ? '•'
-                            : '⭐'}
+                            : 'Save'}
                         </button>
                       </td>
                     </tr>

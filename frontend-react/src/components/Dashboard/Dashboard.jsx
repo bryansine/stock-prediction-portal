@@ -49,9 +49,44 @@ const Dashboard = () => {
   const [stockData, setStockData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [rateLimitNotice, setRateLimitNotice] = useState('')
+  const [cooldownSeconds, setCooldownSeconds] = useState(0)
   const [watchlistRefresh, setWatchlistRefresh] = useState(0)
   const [saveStatus, setSaveStatus] = useState('')
   const [activeSection, setActiveSection] = useState('section-chart')
+
+useEffect(() => {
+    if (cooldownSeconds <= 0) return
+    const timer = setTimeout(() => {
+      setCooldownSeconds((prev) => {
+        const next = Math.max(prev - 1, 0)
+        if (next === 0) {
+          setRateLimitNotice('')
+        }
+        return next
+      })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [cooldownSeconds])
+
+  const applyRequestError = (err, fallbackMessage) => {
+    if (err?.response?.status === 429) {
+      const retryAfterHeader = err.response.headers?.['retry-after']
+      const parsedRetry = retryAfterHeader ? Number(retryAfterHeader) : NaN
+      const seconds =
+        !Number.isNaN(parsedRetry) && parsedRetry > 0 ? Math.ceil(parsedRetry) : 60
+      setCooldownSeconds(seconds)
+      setRateLimitNotice(
+        err.userMessage ||
+          `Forecast rate limit reached. Please wait ~${seconds}s before requesting another ticker.`
+      )
+      setError('')
+      return
+    }
+
+    setRateLimitNotice('')
+    setError(err?.response?.data?.error || fallbackMessage)
+  }
 
   const fetchStockData = async (targetTicker, shouldScroll = false) => {
     const symbolToFetch = (targetTicker || ticker).trim().toUpperCase()
@@ -60,6 +95,7 @@ const Dashboard = () => {
     setTicker(symbolToFetch)
     setLoading(true)
     setError('')
+    setRateLimitNotice('')
 
     if (shouldScroll) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -73,8 +109,9 @@ const Dashboard = () => {
       setTicker(response.data.ticker || symbolToFetch)
     } catch (err) {
       console.error(err)
-      setError(
-        err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.'
+      applyRequestError(
+        err,
+        'Failed to fetch stock data. Check that Django is running.'
       )
     } finally {
       setLoading(false)
@@ -96,8 +133,9 @@ const Dashboard = () => {
       .catch((err) => {
         if (!ignore) {
           console.error(err)
-          setError(
-            err.response?.data?.error || 'Failed to fetch stock data. Check that Django is running.'
+          applyRequestError(
+            err,
+            'Failed to fetch stock data. Check that Django is running.'
           )
           setLoading(false)
         }
@@ -288,8 +326,16 @@ const Dashboard = () => {
               />
             </div>
             <div className="col-auto">
-              <button type="submit" className="btn btn-success fw-semibold px-4" disabled={loading}>
-                {loading ? 'Analyzing...' : 'Fetch & Predict'}
+              <button
+                type="submit"
+                className="btn btn-success fw-semibold px-4"
+                disabled={loading || cooldownSeconds > 0}
+              >
+                {loading
+                  ? 'Analyzing...'
+                  : cooldownSeconds > 0
+                  ? `Wait ${cooldownSeconds}s`
+                  : 'Fetch & Predict'}
               </button>
             </div>
             <div className="col-auto">
@@ -315,6 +361,12 @@ const Dashboard = () => {
               </button>
             </div>
           </form>
+          {rateLimitNotice && cooldownSeconds > 0 && (
+            <div className="alert alert-warning mt-3 mb-0 py-2 d-flex justify-content-between align-items-center">
+              <span>{rateLimitNotice}</span>
+              <span className="badge bg-dark text-white ms-2">{cooldownSeconds}s</span>
+            </div>
+          )}
           {error && <div className="alert alert-danger mt-3 mb-0 py-2">{error}</div>}
         </div>
 

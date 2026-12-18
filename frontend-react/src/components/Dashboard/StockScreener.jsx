@@ -1,68 +1,140 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import axiosInstance from '../../axiosInstance'
+import FreshnessBadge from './FreshnessBadge'
+
+const SCREENER_STALE_MS = 3 * 60 * 1000 // 3 minutes
+
+const fetchMarketScreener = async (targetMarket) => {
+  const res = await axiosInstance.get(`/screener/?market=${targetMarket}`)
+  return res.data
+}
+
+const parseRetryAfterSeconds = (err) => {
+  const retryAfterHeader = err?.response?.headers?.['retry-after']
+  const parsedRetry = retryAfterHeader ? Number(retryAfterHeader) : NaN
+  if (!Number.isNaN(parsedRetry) && parsedRetry > 0) {
+    return Math.ceil(parsedRetry)
+  }
+
+  // Fallback: extract seconds from DRF throttle detail if Retry-After header is absent
+  const detail = err?.response?.data?.detail
+  if (typeof detail === 'string') {
+    const match = detail.match(/(\d+)\s*seconds?/i)
+    if (match) return Math.max(Number(match[1]), 1)
+  }
+  return 60
+}
 
 const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
   const [market, setMarket] = useState('NSE')
-  const [stocks, setStocks] = useState([])
-  const [marketStats, setMarketStats] = useState({ US: 0, NSE: 0 })
-  const [loading, setLoading] = useState(true)
-  const [switchingMarket, setSwitchingMarket] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  const [manualCooldownUntil, setManualCooldownUntil] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedSector, setSelectedSector] = useState('ALL')
   const [activeFilterPill, setActiveFilterPill] = useState('ALL')
   const [savingTicker, setSavingTicker] = useState(null)
   const [savedTickers, setSavedTickers] = useState({})
 
-  // Load initial benchmark stats for both markets on mount
+  const prevCooldownRef = useRef(0)
+  const autoRetryKeyRef = useRef('')
+
+  const nseQuery = useQuery({
+    queryKey: ['screener', 'NSE'],
+    queryFn: () => fetchMarketScreener('NSE'),
+    staleTime: SCREENER_STALE_MS,
+  })
+
+  const usQuery = useQuery({
+    queryKey: ['screener', 'US'],
+    queryFn: () => fetchMarketScreener('US'),
+    staleTime: SCREENER_STALE_MS,
+    enabled: market === 'US' || Boolean(nseQuery.data), // prioritizes NSE first on login
+  })
+
+  const activeQuery = market === 'NSE' ? nseQuery : usQuery
+  const stocks = activeQuery.data?.stocks || []
+
+  const activeError = activeQuery.error
+  const isRateLimited = activeError?.response?.status === 429
+  const retryAfterSec = isRateLimited ? parseRetryAfterSeconds(activeError) : 0
+
+  const errorCooldownUntil = isRateLimited
+    ? (activeQuery.errorUpdatedAt || now) + retryAfterSec * 1000
+    : 0
+  const effectiveCooldownUntil = Math.max(errorCooldownUntil, manualCooldownUntil)
+  const cooldownSeconds = Math.max(Math.ceil((effectiveCooldownUntil - now) / 1000), 0)
+
+  const rateLimitError =
+    isRateLimited && cooldownSeconds > 0
+      ? activeError?.userMessage ||
+        `Screener rate limit reached. Please wait ~${retryAfterSec}s and try again.`
+      : ''
+
+  const nonRateLimitError =
+    activeError && !isRateLimited
+      ? activeError?.userMessage ||
+        activeError?.response?.data?.detail ||
+        'Unable to load market screener data right now.'
+      : ''
+
+  // Tick every second while cooling down
   useEffect(() => {
-    let ignore = false
+    if (cooldownSeconds <= 0) return
+    const id = setInterval(() => {
+      setNow(Date.now())
+    }, 1000)
+    return () => clearInterval(id)
+  }, [cooldownSeconds])
 
-    Promise.all([
-      axiosInstance.get('/screener/?market=NSE'),
-      axiosInstance.get('/screener/?market=US'),
-    ])
-      .then(([nseRes, usRes]) => {
-        if (!ignore) {
-          setMarketStats({
-            NSE: nseRes.data.average_upside ?? 0,
-            US: usRes.data.average_upside ?? 0,
-          })
-          setStocks(nseRes.data.stocks || [])
-          setLoading(false)
-        }
-      })
-      .catch((err) => {
-        if (!ignore) {
-          console.error('Error loading market screener:', err)
-          setLoading(false)
-        }
-      })
+  // Auto-refetch once when the cooldown transitions from > 0 back to 0
+  useEffect(() => {
+    const wasCoolingDown = prevCooldownRef.current > 0
+    prevCooldownRef.current = cooldownSeconds
 
-    return () => {
-      ignore = true
+    const retryKey = `${market}:${activeQuery.errorUpdatedAt || 0}:${effectiveCooldownUntil}`
+    if (
+      wasCoolingDown &&
+      cooldownSeconds === 0 &&
+      isRateLimited &&
+      !activeQuery.isFetching &&
+      autoRetryKeyRef.current !== retryKey
+    ) {
+      autoRetryKeyRef.current = retryKey
+      setManualCooldownUntil(0)
+      activeQuery.refetch()
     }
-  }, [])
+  }, [
+    cooldownSeconds,
+    isRateLimited,
+    market,
+    effectiveCooldownUntil,
+    activeQuery,
+  ])
 
-  // Handle clicking between Kenyan NSE and Global US buttons with clear loading state
-  const handleMarketSwitch = async (targetMarket) => {
-    if (targetMarket === market && stocks.length > 0) return
+  const marketStats = {
+    NSE: nseQuery.data?.average_upside ?? 0,
+    US: usQuery.data?.average_upside ?? 0,
+  }
+
+  const handleMarketSwitch = (targetMarket) => {
+    if (targetMarket === market || cooldownSeconds > 0) return
     setMarket(targetMarket)
     setSelectedSector('ALL')
     setActiveFilterPill('ALL')
     setSearchQuery('')
-    setSwitchingMarket(true)
+  }
 
-    try {
-      const res = await axiosInstance.get(`/screener/?market=${targetMarket}`)
-      setStocks(res.data.stocks || [])
-      setMarketStats((prev) => ({
-        ...prev,
-        [targetMarket]: res.data.average_upside ?? prev[targetMarket],
-      }))
-    } catch (err) {
-      console.error(`Error fetching ${targetMarket} stocks:`, err)
-    } finally {
-      setSwitchingMarket(false)
+  const handleManualRefresh = async () => {
+    if (cooldownSeconds > 0) return
+    const result = await activeQuery.refetch()
+    if (result.error?.response?.status === 429) {
+      const seconds = parseRetryAfterSeconds(result.error)
+      const currentTime = Date.now()
+      setNow(currentTime)
+      setManualCooldownUntil(currentTime + seconds * 1000)
+    } else {
+      setManualCooldownUntil(0)
     }
   }
 
@@ -81,7 +153,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
       setTimeout(() => {
         setSavedTickers((prev) => ({ ...prev, [item.ticker]: null }))
       }, 2000)
-    } catch (err) {
+    } catch {
       setSavedTickers((prev) => ({ ...prev, [item.ticker]: 'exists' }))
       setTimeout(() => {
         setSavedTickers((prev) => ({ ...prev, [item.ticker]: null }))
@@ -99,11 +171,13 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
     return `${prefix}${(cap / 1e6).toFixed(2)}M`
   }
 
-  const formatPrice = (val, currency) => {
-    return currency === 'KES' ? `KES ${val.toFixed(2)}` : `$${val.toFixed(2)}`
-  }
+  const formatPrice = (val, currency) =>
+    currency === 'KES' ? `KES ${val.toFixed(2)}` : `$${val.toFixed(2)}`
 
-  const sectors = ['ALL', ...Array.from(new Set(stocks.map((s) => s.sector).filter(Boolean)))]
+  const sectors = [
+    'ALL',
+    ...Array.from(new Set(stocks.map((s) => s.sector).filter(Boolean))),
+  ]
 
   const filteredStocks = stocks.filter((item) => {
     const matchesQuery =
@@ -133,7 +207,6 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
         return 'bg-success-subtle text-success border border-success-subtle'
       case 'Hold':
         return 'bg-warning text-dark fw-semibold'
-        // return 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
       case 'Sell':
         return 'bg-danger-subtle text-danger border border-danger-subtle'
       case 'Strong Sell':
@@ -143,7 +216,8 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
     }
   }
 
-  const isBusy = loading || switchingMarket
+  const isInitialLoading = activeQuery.isPending && !activeQuery.data
+  const isMarketToggleDisabled = activeQuery.isFetching || cooldownSeconds > 0
 
   return (
     <div className="mt-4">
@@ -164,8 +238,12 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
         <div className="row g-4 align-items-center">
           <div className="col-md-6">
             <div className="d-flex justify-content-between mb-1">
-              <span className="fw-semibold text-dark">🇰🇪 Nairobi Securities Exchange (NSE)</span>
-              <span className={`fw-bold ${marketStats.NSE >= 0 ? 'text-success' : 'text-danger'}`}>
+              <span className="fw-semibold text-dark">Nairobi Securities Exchange (NSE)</span>
+              <span
+                className={`fw-bold ${
+                  marketStats.NSE >= 0 ? 'text-success' : 'text-danger'
+                }`}
+              >
                 {marketStats.NSE >= 0 ? '+' : ''}
                 {marketStats.NSE}% Avg Upside
               </span>
@@ -174,15 +252,21 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
               <div
                 className="progress-bar bg-success"
                 role="progressbar"
-                style={{ width: `${Math.min(Math.max((marketStats.NSE + 10) * 4, 15), 100)}%` }}
+                style={{
+                  width: `${Math.min(Math.max((marketStats.NSE + 10) * 4, 15), 100)}%`,
+                }}
               />
             </div>
           </div>
 
           <div className="col-md-6">
             <div className="d-flex justify-content-between mb-1">
-              <span className="fw-semibold text-dark">🇺🇸 Global US Markets (NYSE / NASDAQ)</span>
-              <span className={`fw-bold ${marketStats.US >= 0 ? 'text-primary' : 'text-danger'}`}>
+              <span className="fw-semibold text-dark">Global US Markets (NYSE / NASDAQ)</span>
+              <span
+                className={`fw-bold ${
+                  marketStats.US >= 0 ? 'text-primary' : 'text-danger'
+                }`}
+              >
                 {marketStats.US >= 0 ? '+' : ''}
                 {marketStats.US}% Avg Upside
               </span>
@@ -191,7 +275,9 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
               <div
                 className="progress-bar bg-primary"
                 role="progressbar"
-                style={{ width: `${Math.min(Math.max((marketStats.US + 10) * 4, 15), 100)}%` }}
+                style={{
+                  width: `${Math.min(Math.max((marketStats.US + 10) * 4, 15), 100)}%`,
+                }}
               />
             </div>
           </div>
@@ -200,54 +286,63 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
 
       {/* Watchlist Table with Market Switcher */}
       <div className="card bg-white border-0 p-4 shadow-sm rounded-4 text-dark">
-        <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-          <div className="d-flex align-items-center gap-2">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div className="d-flex flex-wrap align-items-center gap-2">
             <h4 className="fw-bold text-dark m-0">Market Screener &amp; Forecast Watchlist</h4>
-            {!isBusy && (
-              <span className="badge bg-light text-secondary border">
+            {!isInitialLoading && (
+              <span className="badge rounded-pill bg-light text-secondary border px-3 py-2">
                 {filteredStocks.length} of {stocks.length} Companies
               </span>
             )}
           </div>
 
-          <div className="btn-group" role="group">
+          <div className="btn-group shadow-sm" role="group" aria-label="Market selector">
             <button
               type="button"
-              disabled={isBusy}
-              className={`btn btn-sm fw-semibold ${
-                market === 'NSE' ? 'btn-success text-white' : 'btn-light border text-dark'
+              disabled={isMarketToggleDisabled}
+              className={`btn btn-sm px-3 py-2 fw-semibold ${
+                market === 'NSE' ? 'btn-success text-white' : 'btn-white border text-dark'
               }`}
               onClick={() => handleMarketSwitch('NSE')}
             >
-              {switchingMarket && market === 'NSE' && (
-                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
-              )}
-              🇰🇪 Kenyan NSE (KES)
+              Kenyan NSE (KES)
             </button>
             <button
               type="button"
-              disabled={isBusy}
-              className={`btn btn-sm fw-semibold ${
-                market === 'US' ? 'btn-primary text-white' : 'btn-light border text-dark'
+              disabled={isMarketToggleDisabled}
+              className={`btn btn-sm px-3 py-2 fw-semibold ${
+                market === 'US' ? 'btn-primary text-white' : 'btn-white border text-dark'
               }`}
               onClick={() => handleMarketSwitch('US')}
             >
-              {switchingMarket && market === 'US' && (
-                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
-              )}
-              🇺🇸 US Global (USD)
+              US Global (USD)
             </button>
           </div>
         </div>
 
-        {/* TradingView-style Quick Filter Pill Chips */}
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light border rounded-3 px-3 py-2 mb-3">
+          <div className="small text-secondary">
+            Showing{' '}
+            <strong className="text-dark">
+              {market === 'NSE' ? 'NSE (KES)' : 'US Equities (USD)'}
+            </strong>{' '}
+            30-day ML snapshot cache (3m TTL)
+          </div>
+          <FreshnessBadge
+            updatedAt={activeQuery.dataUpdatedAt}
+            isFetching={activeQuery.isFetching}
+            cooldownSeconds={cooldownSeconds}
+            onRefresh={handleManualRefresh}
+          />
+        </div>
+
         <div className="d-flex flex-wrap gap-2 mb-3 pb-3 border-bottom">
           {[
             { id: 'ALL', label: 'All Stocks' },
-            { id: 'TOP_UPSIDE', label: '🚀 Top Upside (≥3%)' },
-            { id: 'STRONG_BUY', label: '⭐ Strong Buy' },
-            { id: 'BEARISH', label: '📉 Bearish / Pullback' },
-            { id: 'PENNY', label: '💰 Value / Low Price' },
+            { id: 'TOP_UPSIDE', label: 'Top Upside (>=3%)' },
+            { id: 'STRONG_BUY', label: 'Strong Buy' },
+            { id: 'BEARISH', label: 'Bearish / Pullback' },
+            { id: 'PENNY', label: 'Value / Low Price' },
           ].map((pill) => (
             <button
               key={pill.id}
@@ -264,7 +359,6 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           ))}
         </div>
 
-        {/* Search & Sector Filter Bar */}
         <div className="row g-2 mb-3">
           <div className="col-md-7">
             <input
@@ -272,12 +366,12 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
               className="form-control form-control-sm bg-light text-dark border"
               placeholder={
                 market === 'NSE'
-                  ? 'Search all 58 NSE stocks by ticker or name (e.g. SCOM, KCB, FMLY, KPC)...'
-                  : 'Search US stocks by ticker or name (e.g. AAPL, NVDA, JPM, Walmart)...'
+                  ? 'Search NSE stocks by ticker or name (e.g. SCOM, KCB, EQTY)...'
+                  : 'Search US stocks by ticker or name (e.g. AAPL, NVDA, JPM)...'
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              disabled={isBusy}
+              disabled={isInitialLoading}
             />
           </div>
           <div className="col-md-5">
@@ -285,7 +379,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
               className="form-select form-select-sm bg-light text-dark border"
               value={selectedSector}
               onChange={(e) => setSelectedSector(e.target.value)}
-              disabled={isBusy}
+              disabled={isInitialLoading}
             >
               {sectors.map((sec) => (
                 <option key={sec} value={sec}>
@@ -296,11 +390,32 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           </div>
         </div>
 
-        {/* Loading Indicator or Screener Table */}
-        {isBusy ? (
+        {rateLimitError && (
+          <div className="alert alert-warning py-2 mb-3 d-flex justify-content-between align-items-center">
+            <span>{rateLimitError}</span>
+            <span className="badge bg-dark text-white ms-2">{cooldownSeconds}s</span>
+          </div>
+        )}
+
+        {nonRateLimitError && (
+          <div className="alert alert-danger py-2 mb-3 d-flex justify-content-between align-items-center">
+            <span>{nonRateLimitError}</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger ms-2"
+              onClick={handleManualRefresh}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {isInitialLoading ? (
           <div className="text-center py-5">
             <div
-              className={`spinner-border ${market === 'NSE' ? 'text-success' : 'text-primary'} mb-3`}
+              className={`spinner-border ${
+                market === 'NSE' ? 'text-success' : 'text-primary'
+              } mb-3`}
               role="status"
               style={{ width: '2.5rem', height: '2.5rem' }}
             >
@@ -308,8 +423,8 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             </div>
             <div className="text-dark fw-semibold">
               {market === 'NSE'
-                ? 'Loading all 58 Nairobi Securities Exchange (NSE) companies & ML targets...'
-                : 'Fetching live US Global (NYSE/NASDAQ) equities & running ML forecasts...'}
+                ? 'Loading Nairobi Securities Exchange (NSE) companies & ML targets...'
+                : 'Fetching US Global (NYSE/NASDAQ) equities & running ML forecasts...'}
             </div>
           </div>
         ) : (
@@ -337,7 +452,12 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                         <div className="d-flex align-items-center gap-2">
                           <div
                             className="rounded-circle bg-light border d-flex align-items-center justify-content-center text-dark fw-bold small"
-                            style={{ width: '32px', height: '32px', fontSize: '11px', flexShrink: 0 }}
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              fontSize: '11px',
+                              flexShrink: 0,
+                            }}
                           >
                             {cleanTickerSymbol.slice(0, 3)}
                           </div>
@@ -350,8 +470,12 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                           {item.sector}
                         </span>
                       </td>
-                      <td className="text-secondary">{formatMarketCap(item.market_cap, item.currency)}</td>
-                      <td className="fw-semibold text-dark">{formatPrice(item.price, item.currency)}</td>
+                      <td className="text-secondary">
+                        {formatMarketCap(item.market_cap, item.currency)}
+                      </td>
+                      <td className="fw-semibold text-dark">
+                        {formatPrice(item.price, item.currency)}
+                      </td>
                       <td className="text-primary fw-semibold">
                         {formatPrice(item.price_target, item.currency)}
                       </td>
@@ -398,10 +522,10 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                             {savingTicker === item.ticker
                               ? '...'
                               : savedTickers[item.ticker] === 'saved'
-                              ? '✓'
+                              ? 'OK'
                               : savedTickers[item.ticker] === 'exists'
                               ? '•'
-                              : '⭐'}
+                              : 'Save'}
                           </button>
                         </div>
                       </td>
