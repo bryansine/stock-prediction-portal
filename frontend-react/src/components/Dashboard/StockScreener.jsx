@@ -112,9 +112,53 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
     activeQuery,
   ])
 
-  const marketStats = {
-    NSE: nseQuery.data?.average_upside ?? 0,
-    US: usQuery.data?.average_upside ?? 0,
+  const getGaugeMeta = (query, fallbackLabel) => {
+    const avg = query.data?.average_upside
+    if (typeof avg === 'number' && !Number.isNaN(avg)) {
+      return {
+        hasData: true,
+        avg,
+        text: `${avg >= 0 ? '+' : ''}${avg}% Avg Upside`,
+        toneClass: avg >= 0 ? 'text-success' : 'text-danger',
+        barWidth: `${Math.min(Math.max((avg + 10) * 4, 15), 100)}%`,
+      }
+    }
+    if (query.error?.response?.status === 429) {
+      return {
+        hasData: false,
+        avg: null,
+        text: 'Rate-limited',
+        toneClass: 'text-warning',
+        barWidth: '0%',
+      }
+    }
+    if (query.isFetching) {
+      return {
+        hasData: false,
+        avg: null,
+        text: 'Syncing...',
+        toneClass: 'text-secondary',
+        barWidth: '0%',
+      }
+    }
+    return {
+      hasData: false,
+      avg: null,
+      text: fallbackLabel,
+      toneClass: 'text-secondary',
+      barWidth: '0%',
+    }
+  }
+
+  const nseGauge = getGaugeMeta(nseQuery, '— (Not synced)')
+  const usGauge = {
+    ...getGaugeMeta(usQuery, '— (Not synced)'),
+    toneClass:
+      typeof usQuery.data?.average_upside === 'number'
+        ? usQuery.data.average_upside >= 0
+          ? 'text-primary'
+          : 'text-danger'
+        : getGaugeMeta(usQuery, '— (Not synced)').toneClass,
   }
 
   const handleMarketSwitch = (targetMarket) => {
@@ -239,22 +283,16 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           <div className="col-md-6">
             <div className="d-flex justify-content-between mb-1">
               <span className="fw-semibold text-dark">Nairobi Securities Exchange (NSE)</span>
-              <span
-                className={`fw-bold ${
-                  marketStats.NSE >= 0 ? 'text-success' : 'text-danger'
-                }`}
-              >
-                {marketStats.NSE >= 0 ? '+' : ''}
-                {marketStats.NSE}% Avg Upside
-              </span>
+              <span className={`fw-bold ${nseGauge.toneClass}`}>{nseGauge.text}</span>
             </div>
-            <div className="progress bg-light border" style={{ height: '12px' }}>
+            <div
+              className={`progress bg-light border ${nseGauge.hasData ? '' : 'opacity-50'}`}
+              style={{ height: '12px' }}
+            >
               <div
                 className="progress-bar bg-success"
                 role="progressbar"
-                style={{
-                  width: `${Math.min(Math.max((marketStats.NSE + 10) * 4, 15), 100)}%`,
-                }}
+                style={{ width: nseGauge.barWidth }}
               />
             </div>
           </div>
@@ -262,22 +300,16 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
           <div className="col-md-6">
             <div className="d-flex justify-content-between mb-1">
               <span className="fw-semibold text-dark">Global US Markets (NYSE / NASDAQ)</span>
-              <span
-                className={`fw-bold ${
-                  marketStats.US >= 0 ? 'text-primary' : 'text-danger'
-                }`}
-              >
-                {marketStats.US >= 0 ? '+' : ''}
-                {marketStats.US}% Avg Upside
-              </span>
+              <span className={`fw-bold ${usGauge.toneClass}`}>{usGauge.text}</span>
             </div>
-            <div className="progress bg-light border" style={{ height: '12px' }}>
+            <div
+              className={`progress bg-light border ${usGauge.hasData ? '' : 'opacity-50'}`}
+              style={{ height: '12px' }}
+            >
               <div
                 className="progress-bar bg-primary"
                 role="progressbar"
-                style={{
-                  width: `${Math.min(Math.max((marketStats.US + 10) * 4, 15), 100)}%`,
-                }}
+                style={{ width: usGauge.barWidth }}
               />
             </div>
           </div>
@@ -300,7 +332,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             <button
               type="button"
               disabled={isMarketToggleDisabled}
-              className={`btn btn-sm px-3 py-2 fw-semibold ${
+              className={`btn btn-sm px-3 py-2 fw-semibold text-nowrap ${
                 market === 'NSE' ? 'btn-success text-white' : 'btn-white border text-dark'
               }`}
               onClick={() => handleMarketSwitch('NSE')}
@@ -310,7 +342,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
             <button
               type="button"
               disabled={isMarketToggleDisabled}
-              className={`btn btn-sm px-3 py-2 fw-semibold ${
+              className={`btn btn-sm px-3 py-2 fw-semibold text-nowrap ${
                 market === 'US' ? 'btn-primary text-white' : 'btn-white border text-dark'
               }`}
               onClick={() => handleMarketSwitch('US')}
@@ -440,7 +472,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                   <th>30D Target</th>
                   <th>Upside</th>
                   <th>Consensus</th>
-                  <th>Actions</th>
+                  <th className="text-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -497,9 +529,9 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                         </span>
                       </td>
                       <td>
-                        <div className="d-flex gap-2">
+                        <div className="d-flex gap-2 flex-nowrap">
                           <button
-                            className="btn btn-sm btn-outline-primary fw-semibold"
+                            className="btn btn-sm btn-outline-primary fw-semibold text-nowrap"
                             onClick={() => {
                               onSelectTicker(item.ticker)
                               window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -508,7 +540,7 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                             Analyze
                           </button>
                           <button
-                            className={`btn btn-sm ${
+                            className={`btn btn-sm text-nowrap ${
                               savedTickers[item.ticker] === 'saved'
                                 ? 'btn-success text-white'
                                 : savedTickers[item.ticker] === 'exists'
@@ -535,7 +567,9 @@ const StockScreener = ({ onSelectTicker, onWatchlistUpdated }) => {
                 {filteredStocks.length === 0 && (
                   <tr>
                     <td colSpan="9" className="text-center text-secondary py-4">
-                      No companies match your search, sector, or quick-filter selection.
+                      {isRateLimited && stocks.length === 0
+                        ? 'Snapshot unavailable while rate-limit cooldown is active.'
+                        : 'No companies match your search, sector, or quick-filter selection.'}
                     </td>
                   </tr>
                 )}

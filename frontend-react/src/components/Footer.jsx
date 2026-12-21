@@ -1,6 +1,9 @@
+import { useContext } from 'react'
 import { Link } from 'react-router-dom'
+import { AuthContext } from '../AuthProvider'
 
 const Footer = () => {
+  const { isLoggedIn } = useContext(AuthContext)
   const currentYear = new Date().getFullYear()
 
   return (
@@ -78,16 +81,20 @@ const Footer = () => {
                   Dashboard
                 </Link>
               </li>
-              <li>
-                <Link to="/login" className="text-decoration-none text-dark">
-                  Sign In
-                </Link>
-              </li>
-              <li>
-                <Link to="/register" className="text-decoration-none text-dark">
-                  Create Account
-                </Link>
-              </li>
+              {!isLoggedIn && (
+                <>
+                  <li>
+                    <Link to="/login" className="text-decoration-none text-dark">
+                      Sign In
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/register" className="text-decoration-none text-dark">
+                      Create Account
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 

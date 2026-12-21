@@ -244,12 +244,14 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                   <th>#</th>
                   <th>Fund Name</th>
                   <th>Fund Manager</th>
-                  <th>Gross Yield</th>
-                  <th>Net Yield (After 15% Tax)</th>
-                  <th>Est. 1-Yr Net Earnings</th>
-                  <th>Min. Deposit</th>
-                  <th>Liquidity</th>
-                  <th>Action</th>
+                  <th className="text-nowrap">Gross Yield</th>
+                  <th className="text-nowrap">Net Yield (After 15% Tax)</th>
+                  <th className="text-nowrap">Est. 1-Yr Net Earnings</th>
+                  <th className="text-nowrap">Min. Deposit</th>
+                  <th className="text-nowrap" style={{ minWidth: '140px' }}>
+                    Liquidity
+                  </th>
+                  <th className="text-nowrap text-end">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -264,24 +266,28 @@ const KenyanMMFs = ({ onWatchlistUpdated }) => {
                   return (
                     <tr key={item.fund}>
                       <td className="text-secondary fw-bold">{item.rank}</td>
-                      <td className="fw-bold text-primary">{item.fund}</td>
+                      <td className="fw-bold text-primary text-nowrap">{item.fund}</td>
                       <td className="text-dark fw-medium">{item.manager}</td>
-                      <td className="fw-semibold text-dark">{item.gross_yield.toFixed(2)}%</td>
+                      <td className="fw-semibold text-dark text-nowrap">
+                        {item.gross_yield.toFixed(2)}%
+                      </td>
                       <td>
                         <span className="badge bg-success-subtle text-success border border-success-subtle">
                           {item.net_yield.toFixed(2)}%
                         </span>
                       </td>
-                      <td className="fw-bold text-success">
+                      <td className="fw-bold text-success text-nowrap">
                         +{currencyTab} {estEarnings}
                       </td>
-                      <td className="text-secondary">
+                      <td className="text-secondary text-nowrap">
                         {currencyTab} {item.min_investment.toLocaleString()}
                       </td>
-                      <td className="small text-secondary">{item.withdrawal}</td>
-                      <td>
+                      <td className="small text-secondary text-nowrap pe-3">
+                        {item.withdrawal || 'N/A'}
+                      </td>
+                      <td className="text-end text-nowrap">
                         <button
-                          className={`btn btn-sm ${
+                          className={`btn btn-sm text-nowrap ${
                             savedFunds[item.fund] === 'saved'
                               ? 'btn-success text-white'
                               : savedFunds[item.fund] === 'exists'
