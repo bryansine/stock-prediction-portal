@@ -152,6 +152,23 @@ CORS_ALLOWED_ORIGINS = config(
     cast=Csv(),
 )
 
+# REST_FRAMEWORK = {
+#     'DEFAULT_AUTHENTICATION_CLASSES': (
+#         'rest_framework_simplejwt.authentication.JWTAuthentication',
+#     ),
+#     'DEFAULT_THROTTLE_CLASSES': [
+#         'rest_framework.throttling.AnonRateThrottle',
+#         'rest_framework.throttling.UserRateThrottle',
+#         'rest_framework.throttling.ScopedRateThrottle',
+#     ],
+#     'DEFAULT_THROTTLE_RATES': {
+#         'anon': '60/min',
+#         'user': '240/min',
+#         'forecast': '2/min',
+#         'auth': '20/min',
+#     },
+# }
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -164,10 +181,16 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'anon': '60/min',
         'user': '240/min',
-        'forecast': '2/min',
+        'forecast': '10/min',
+        'screener': '20/min',
         'auth': '20/min',
     },
+    'EXCEPTION_HANDLER': 'stock_prediction_main.exceptions.custom_exception_handler',
 }
+
+# Optional: only needed if django-cors-headers is enabled and browsers read Retry-After
+CORS_EXPOSE_HEADERS = ['Retry-After']
+
 
 
 SIMPLE_JWT = {

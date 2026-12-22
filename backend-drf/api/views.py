@@ -328,6 +328,9 @@ def analyze_dataframe(df, ticker, currency="USD"):
         "predictions": padded_preds,
     }
 
+
+STALE_CACHE_TTL = 86400  # 24 hours
+
 class StockPredictionAPIView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
@@ -340,10 +343,13 @@ class StockPredictionAPIView(APIView):
         currency = "KES" if is_nse else "USD"
         display_ticker = f"{clean_nse}.NR" if is_nse else raw_ticker
         cache_key = f"stock_predict:{display_ticker}:{currency}"
+        stale_key = f"{cache_key}:stale"
 
         cached_payload = cache.get(cache_key)
         if cached_payload is not None:
             return Response(cached_payload, status=status.HTTP_200_OK)
+
+        stale_payload = cache.get(stale_key)
 
         try:
             df = pd.DataFrame()
@@ -360,36 +366,49 @@ class StockPredictionAPIView(APIView):
                 stock = yf.Ticker(raw_ticker)
                 df = stock.history(period="1y")
                 if df.empty:
+                    if stale_payload is not None:
+                        return Response(
+                            {**stale_payload, "stale": True},
+                            status=status.HTTP_200_OK,
+                        )
                     return Response(
                         {"error": f"Invalid ticker symbol: {raw_ticker}"},
-                        status=status.HTTP_400_BAD_REQUEST
+                        status=status.HTTP_400_BAD_REQUEST,
                     )
                 df.reset_index(inplace=True)
 
             data = analyze_dataframe(df, display_ticker, currency=currency)
-            cache.set(cache_key, data, timeout=900)
-            return Response(data, status=status.HTTP_200_OK)
+            payload = {**data, "stale": False}
+            cache.set(cache_key, payload, timeout=900)
+            cache.set(stale_key, payload, timeout=STALE_CACHE_TTL)
+            return Response(payload, status=status.HTTP_200_OK)
 
         except Exception as e:
+            if stale_payload is not None:
+                return Response(
+                    {**stale_payload, "stale": True},
+                    status=status.HTTP_200_OK,
+                )
             return Response(
                 {"error": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-
 
 class StockScreenerAPIView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = 'forecast'
+    throttle_scope = 'screener'
 
     def get(self, request):
         market = request.query_params.get('market', 'US').upper()
         cache_key = f"stock_screener:{market}"
+        stale_key = f"{cache_key}:stale"
 
         cached_payload = cache.get(cache_key)
         if cached_payload is not None:
             return Response(cached_payload, status=status.HTTP_200_OK)
 
+        stale_payload = cache.get(stale_key)
         screener_data = []
 
         if market == 'NSE':
@@ -410,7 +429,13 @@ class StockScreenerAPIView(APIView):
         else:
             tickers = list(US_STOCK_META.keys())
             try:
-                batch_df = yf.download(tickers, period="1y", group_by="ticker", progress=False, threads=True)
+                batch_df = yf.download(
+                    tickers,
+                    period="1y",
+                    group_by="ticker",
+                    progress=False,
+                    threads=True,
+                )
                 for ticker, meta in US_STOCK_META.items():
                     try:
                         if ticker not in batch_df.columns.get_level_values(0):
@@ -418,7 +443,9 @@ class StockScreenerAPIView(APIView):
                         close_series = batch_df[ticker]['Close'].dropna()
                         if len(close_series) < 30:
                             continue
-                        current_price, target_price, upside, consensus = quick_forecast_metrics(close_series)
+                        current_price, target_price, upside, consensus = quick_forecast_metrics(
+                            close_series
+                        )
                         screener_data.append({
                             "ticker": ticker,
                             "company": meta["name"],
@@ -433,20 +460,38 @@ class StockScreenerAPIView(APIView):
                     except Exception:
                         continue
             except Exception as e:
+                if stale_payload is not None:
+                    return Response(
+                        {**stale_payload, "stale": True},
+                        status=status.HTTP_200_OK,
+                    )
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-        avg_upside = round(
-            sum(item["upside_downside"] for item in screener_data) / len(screener_data), 2
-        ) if screener_data else 0.0
+        if not screener_data and stale_payload is not None:
+            return Response(
+                {**stale_payload, "stale": True},
+                status=status.HTTP_200_OK,
+            )
+
+        avg_upside = (
+            round(
+                sum(item["upside_downside"] for item in screener_data) / len(screener_data),
+                2,
+            )
+            if screener_data
+            else 0.0
+        )
 
         payload = {
             "market": market,
             "currency": "KES" if market == "NSE" else "USD",
             "total_companies": len(screener_data),
             "average_upside": avg_upside,
+            "stale": False,
             "stocks": screener_data,
         }
         cache.set(cache_key, payload, timeout=900)
+        cache.set(stale_key, payload, timeout=STALE_CACHE_TTL)
         return Response(payload, status=status.HTTP_200_OK)
 
 
