@@ -19,7 +19,7 @@ from django.core.cache import cache
 from rest_framework.throttling import ScopedRateThrottle
 
 
-# Full Registry of Nairobi Securities Exchange (NSE) Listed Companies (in KES)
+# Nairobi Securities Exchange (NSE) Listed Companies (in KES)
 NSE_STOCKS = {
     # Telecommunications & Technology
     "SCOM": {"name": "Safaricom PLC", "sector": "Telecoms", "base_price": 33.70, "market_cap": 1350000000000, "drift": 0.045},
