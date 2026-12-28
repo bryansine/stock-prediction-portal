@@ -1,10 +1,10 @@
 
 from django.urls import path
-from accounts import views as UserViews
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from django.urls import include, path
-from rest_framework.routers import DefaultRouter
 from .views import HoldingViewSet
+from django.urls import include, path
+from accounts import views as UserViews
+from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .views import (
     StockPredictionAPIView, 
