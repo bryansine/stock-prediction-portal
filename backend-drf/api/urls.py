@@ -1,7 +1,6 @@
 
 from django.urls import path
 from .views import HoldingViewSet
-# from django.urls import include, path
 from django.urls import include, path
 from accounts import views as UserViews
 from rest_framework.routers import DefaultRouter
